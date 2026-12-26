@@ -38,7 +38,7 @@
 "PermissionDenied" = "已拒绝";
 "PermissionNotUsed" = "未使用";
 "AccessibilityReason" = "统计所有 App 的键盘活动。未开启时只统计鼠标活动。";
-"ScreenRecordingReason" = "检测屏幕画面是否变化，看视频时按休息计算。";
+"ScreenRecordingReason" = "检测屏幕画面变化，用于统计活动与识别播放画面。";
 "NotificationsReason" = "在通知中心显示休息提醒。";
 "PermissionNotUsedHint" = "在「检测」中开启对应选项后才会使用此权限。";
 "OpenSettingsForAccessibility" = "打开辅助功能设置";
@@ -88,7 +88,7 @@
 "Limitations" = "局限";
 "About Privacy" = "关于隐私";
 "HowItWorksBody" = "Eye Guardian 会自动地监测键盘、触摸板和鼠标行为以判断是否在使用电脑。如果持续使用超过设置的阈值，将收到通知或全屏提醒。";
-"LimitationsBody" = "观看视频和阅读文档等长时间没有鼠标键盘的活动，无法被 Eye Guardian 监测到。";
+"LimitationsBody" = "观看视频和阅读文档等无键盘鼠标操作，只有在开启监测屏幕内容变化功能后才能识别；观影模式无法区分全屏视频和其他全屏应用。";
 "PrivacyBody" = "Eye Guardian 不会保存或上传你的鼠标和键盘使用信息。如果你开启了监测屏幕内容变化功能，Eye Guardian 仅会保存最近一份截图在你的电脑本地，不会上传你的截屏信息。";
 
 "Shortcuts" = "快捷键";
@@ -211,6 +211,14 @@
 "ReminderIntervalHint" = "继续使用电脑时提醒的重复间隔。";
 "PreReminderHint" = "弹窗出现前 1 分钟先发通知。";
 "PlaySoundHint" = "休息结束时播放提示音。";
+"NotifyBreakStart" = "休息开始时通知";
+"NotifyBreakStartHint" = "休息开始时发一条通知。";
+"NotifyBreakEnd" = "休息结束时通知";
+"NotifyBreakEndHint" = "休息结束时发一条通知。";
+"BreakStartedTitle" = "休息开始";
+"BreakStartedBody" = "离开屏幕，休息一下。";
+"BreakEndedTitle" = "休息结束";
+"BreakEndedBody" = "休息结束，可以继续了。";
 "LockScreenAtBreakEndHint" = "休息结束后进入系统锁屏，需要输入登录密码解锁。";
 "ShowSkipButtonHint" = "在休息弹窗中显示跳过按钮。";
 "BreakSkippingHint" = "跳过按钮的行为。";
@@ -220,7 +228,7 @@
 "DetectMouseHint" = "统计鼠标与触摸板移动。";
 "DetectKeyboardHint" = "统计任意 App 的键盘输入。需要辅助功能权限。";
 "DetectScreenHint" = "屏幕画面变化也算活动。需要屏幕录制权限。";
-"MovieModeHint" = "全屏播放视频时按休息计算。";
+"MovieModeHint" = "空闲的全屏应用，或画面持续变化的铺满播放窗口，会暂停计时和提醒。";
 "ShowScreenTimeOnPopupHint" = "在休息弹窗中显示今日累计使用时长。";
 "PopupTextHint" = "覆盖默认的提醒文案。";
 "ExportDataTitle" = "导出数据";

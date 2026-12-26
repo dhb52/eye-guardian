@@ -55,6 +55,14 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
           decode("{}")?.lockScreenAtBreakEnd == false)
     check("lock screen decodes from storage",
           decode("{\"lockScreenAtBreakEnd\":true}")?.lockScreenAtBreakEnd == true)
+    check("break start notification is on by default",
+          decode("{}")?.notifyOnBreakStart == true)
+    check("break end notification is on by default",
+          decode("{}")?.notifyOnBreakEnd == true)
+    check("disabled break start notification decodes from storage",
+          decode("{\"notifyOnBreakStart\":false}")?.notifyOnBreakStart == false)
+    check("disabled break end notification decodes from storage",
+          decode("{\"notifyOnBreakEnd\":false}")?.notifyOnBreakEnd == false)
     check("unknown language follows the system",
           decode("{\"language\":\"klingon\"}")?.language == .system)
     check("legacy rule inherits the global repeat interval",
@@ -248,6 +256,168 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
     check("dumb mode ignores idle",
           !RestDetector.isResting(now: now, lastActivityAt: now.addingTimeInterval(-3600),
           locked: false, asleep: false, inBreak: false, smartMode: false))
+}
+
+@Test func testUsageResolver() {
+    let now = makeDate(2026, 11, 3, 12, 0)
+
+    let movie = UsageResolver.resolve(
+        now: now, movieMode: true, usageMode: .smart,
+        detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
+        locked: false, asleep: false, inBreak: false, screenCoverage: .none,
+        lastMouse: nil, lastKeyboard: nil, lastScreen: nil, lastActivityAt: nil)
+    check("movie mode keeps counting without input",
+          movie.screenActive && !movie.resting)
+
+    let holding = UsageResolver.resolve(
+        now: now, movieMode: true, usageMode: .smart,
+        detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
+        locked: false, asleep: false, inBreak: false, screenCoverage: .nativeFullscreen,
+        lastMouse: nil, lastKeyboard: nil, lastScreen: nil, lastActivityAt: nil)
+    check("native full-screen app with idle input holds fatigue",
+          !holding.screenActive && !holding.resting)
+    check("native full-screen app with idle input pauses reminders", holding.remindersPaused)
+
+    let nativeWorking = UsageResolver.resolve(
+        now: now, movieMode: true, usageMode: .smart,
+        detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
+        locked: false, asleep: false, inBreak: false, screenCoverage: .nativeFullscreen,
+        lastMouse: now.addingTimeInterval(-5), lastKeyboard: nil, lastScreen: nil,
+        lastActivityAt: nil)
+    check("native full-screen app with recent input keeps counting",
+          nativeWorking.screenActive && !nativeWorking.remindersPaused)
+
+    let dumbFullscreen = UsageResolver.resolve(
+        now: now, movieMode: true, usageMode: .dumb,
+        detectMouse: false, detectKeyboard: false, detectScreenChanges: false,
+        locked: false, asleep: false, inBreak: false, screenCoverage: .nativeFullscreen,
+        lastMouse: nil, lastKeyboard: nil, lastScreen: nil, lastActivityAt: nil)
+    check("dumb mode ignores the movie-mode hold",
+          dumbFullscreen.screenActive && !dumbFullscreen.resting
+          && !dumbFullscreen.remindersPaused)
+
+    let maximizedWatching = UsageResolver.resolve(
+        now: now, movieMode: true, usageMode: .smart,
+        detectMouse: true, detectKeyboard: true, detectScreenChanges: true,
+        locked: false, asleep: false, inBreak: false, screenCoverage: .coversScreen,
+        lastMouse: now.addingTimeInterval(-90), lastKeyboard: nil,
+        lastScreen: now.addingTimeInterval(-10), lastActivityAt: nil)
+    check("a maximized player with idle hands and a changing picture holds",
+          !maximizedWatching.screenActive && maximizedWatching.remindersPaused)
+
+    let maximizedWorking = UsageResolver.resolve(
+        now: now, movieMode: true, usageMode: .smart,
+        detectMouse: true, detectKeyboard: true, detectScreenChanges: true,
+        locked: false, asleep: false, inBreak: false, screenCoverage: .coversScreen,
+        lastMouse: now.addingTimeInterval(-5), lastKeyboard: nil,
+        lastScreen: now.addingTimeInterval(-10), lastActivityAt: nil)
+    check("a maximized window with recent input keeps counting",
+          maximizedWorking.screenActive && !maximizedWorking.remindersPaused)
+
+    let maximizedStatic = UsageResolver.resolve(
+        now: now, movieMode: true, usageMode: .smart,
+        detectMouse: true, detectKeyboard: true, detectScreenChanges: true,
+        locked: false, asleep: false, inBreak: false, screenCoverage: .coversScreen,
+        lastMouse: now.addingTimeInterval(-90), lastKeyboard: nil,
+        lastScreen: now.addingTimeInterval(-60), lastActivityAt: nil)
+    check("a maximized window with a still picture keeps counting",
+          maximizedStatic.screenActive && !maximizedStatic.remindersPaused)
+
+    let maximizedNoScreenSignal = UsageResolver.resolve(
+        now: now, movieMode: true, usageMode: .smart,
+        detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
+        locked: false, asleep: false, inBreak: false, screenCoverage: .coversScreen,
+        lastMouse: now.addingTimeInterval(-90), lastKeyboard: nil,
+        lastScreen: nil, lastActivityAt: nil)
+    check("a maximized window without screen-change signal keeps counting",
+          maximizedNoScreenSignal.screenActive && !maximizedNoScreenSignal.remindersPaused)
+
+    let lockedDuringPlayback = UsageResolver.resolve(
+        now: now, movieMode: true, usageMode: .smart,
+        detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
+        locked: true, asleep: false, inBreak: false, screenCoverage: .nativeFullscreen,
+        lastMouse: nil, lastKeyboard: nil, lastScreen: nil, lastActivityAt: nil)
+    check("locked playback rests instead of holding",
+          lockedDuringPlayback.resting && !lockedDuringPlayback.screenActive
+          && !lockedDuringPlayback.remindersPaused)
+
+    let breakDuringPlayback = UsageResolver.resolve(
+        now: now, movieMode: true, usageMode: .smart,
+        detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
+        locked: false, asleep: false, inBreak: true, screenCoverage: .nativeFullscreen,
+        lastMouse: nil, lastKeyboard: nil, lastScreen: nil, lastActivityAt: nil)
+    check("a break overrides the full-screen hold",
+          breakDuringPlayback.resting && !breakDuringPlayback.screenActive
+          && !breakDuringPlayback.remindersPaused)
+
+    let smartIdle = UsageResolver.resolve(
+        now: now, movieMode: false, usageMode: .smart,
+        detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
+        locked: false, asleep: false, inBreak: false, screenCoverage: .none,
+        lastMouse: now.addingTimeInterval(-120), lastKeyboard: nil, lastScreen: nil,
+        lastActivityAt: now.addingTimeInterval(-120))
+    check("smart idle stays resting", smartIdle.resting && !smartIdle.screenActive)
+
+    let smartFullscreen = UsageResolver.resolve(
+        now: now, movieMode: false, usageMode: .smart,
+        detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
+        locked: false, asleep: false, inBreak: false, screenCoverage: .nativeFullscreen,
+        lastMouse: now, lastKeyboard: nil, lastScreen: nil, lastActivityAt: now)
+    check("hold applies only in movie mode",
+          smartFullscreen.screenActive && !smartFullscreen.resting
+          && !smartFullscreen.remindersPaused)
+
+    let noDetector = UsageResolver.resolve(
+        now: now, movieMode: false, usageMode: .smart,
+        detectMouse: false, detectKeyboard: false, detectScreenChanges: false,
+        locked: false, asleep: false, inBreak: false, screenCoverage: .none,
+        lastMouse: nil, lastKeyboard: nil, lastScreen: nil, lastActivityAt: nil)
+    check("no detector activity rests", noDetector.resting)
+}
+
+@Test func testFullScreenMatcher() {
+    let display = [ScreenRect(x: 0, y: 0, width: 1470, height: 956)]
+
+    check("primary display converts to the Quartz origin",
+          FullScreenMatcher.displayRect(from: CGRect(x: 0, y: 0, width: 1470, height: 956),
+                                        primaryHeight: 956)
+            == ScreenRect(x: 0, y: 0, width: 1470, height: 956))
+    check("a display above the primary screen gets a negative Y",
+          FullScreenMatcher.displayRect(from: CGRect(x: 0, y: 956, width: 1470, height: 956),
+                                        primaryHeight: 956)
+            == ScreenRect(x: 0, y: -956, width: 1470, height: 956))
+    check("a window equal to the display is a native full screen",
+          FullScreenMatcher.classify(
+            windows: [ScreenRect(x: 0, y: 0, width: 1470, height: 956)],
+            displays: display) == .nativeFullscreen)
+    check("two tiled windows covering the display classify as covered",
+          FullScreenMatcher.classify(
+            windows: [ScreenRect(x: 0, y: 0, width: 1470, height: 44),
+                      ScreenRect(x: 0, y: 44, width: 1470, height: 912)],
+            displays: display) == .coversScreen)
+    check("one maximized window over ninety percent classifies as covered",
+          FullScreenMatcher.classify(
+            windows: [ScreenRect(x: 0, y: 24, width: 1470, height: 930)],
+            displays: display) == .coversScreen)
+    check("overlapping windows are not double counted",
+          FullScreenMatcher.classify(
+            windows: [ScreenRect(x: 0, y: 0, width: 735, height: 478),
+                      ScreenRect(x: 300, y: 200, width: 735, height: 478)],
+            displays: display) == .none)
+    check("a small player window is none",
+          FullScreenMatcher.classify(
+            windows: [ScreenRect(x: 0, y: 100, width: 900, height: 500)],
+            displays: display) == .none)
+    check("windows on another screen do not cover this one",
+          FullScreenMatcher.classify(
+            windows: [ScreenRect(x: 2000, y: 0, width: 1470, height: 912)],
+            displays: display) == .none)
+    check("nothing classifies without windows",
+          FullScreenMatcher.classify(windows: [], displays: display) == .none)
+    check("nothing classifies without displays",
+          FullScreenMatcher.classify(
+            windows: [ScreenRect(x: 0, y: 0, width: 1470, height: 956)],
+            displays: []) == .none)
 }
 
 @Test func testRuleResolver() {

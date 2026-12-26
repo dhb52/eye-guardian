@@ -76,9 +76,16 @@ final class NotificationService: NSObject {
     }
 
     func postBreakStarted() {
-        post(title: L10n.t("PreBreakTitle"),
-             body: L10n.t("TakeABreak"),
+        post(title: L10n.t("BreakStartedTitle"),
+             body: L10n.t("BreakStartedBody"),
              category: false)
+    }
+
+    func postBreakEnded() {
+        post(title: L10n.t("BreakEndedTitle"),
+             body: L10n.t("BreakEndedBody"),
+             category: false,
+             sound: false)
     }
 
     func postUpdateAvailable(version: String) {
@@ -92,11 +99,11 @@ final class NotificationService: NSObject {
         UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
     }
 
-    private func post(title: String, body: String, category: Bool) {
+    private func post(title: String, body: String, category: Bool, sound: Bool = true) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        content.sound = .default
+        content.sound = sound ? .default : nil
         if category {
             content.categoryIdentifier = Self.categoryIdentifier
         }

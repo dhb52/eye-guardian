@@ -16,7 +16,7 @@ Usage detection determines when fatigue rises:
 
 - Smart mode: mouse, keyboard or screen activity within 60 seconds counts as usage; 60 seconds without activity counts as rest.
 - Dumb mode: all unlocked time counts as usage.
-- Movie mode: ignores input detection and keeps counting while you watch videos.
+- Movie mode: ignores input detection and keeps counting; idle full-screen apps or maximized video players with a changing picture pause counting and reminders.
 
 Mouse and trackpad need no extra permission; the keyboard needs Accessibility; screen change detection needs Screen Recording. Lock screen and sleep always count as rest.
 
@@ -38,7 +38,7 @@ Break skipping has three settings:
 - Solve a multiplication problem first.
 - No skip button.
 
-A sound plays when a break ends. With "Lock screen when a break ends" enabled, the system locks immediately.
+A notification can be posted when a break starts and when it ends; a sound also plays at the end. With "Lock screen when a break ends" enabled, the system locks immediately.
 
 <p align="center"><img src="docs/screenshots/break-fullscreen.png" alt="Full-screen break reminder" width="600"></p>
 
@@ -100,7 +100,7 @@ Both System Settings and in-app prompts can open the relevant permission.
 
 The main window opens at launch. The language follows the system by default and can be fixed to English or Simplified Chinese in Settings → General; changes apply immediately. Launch at login is available.
 
-"Settings → Reminders" adjusts reminder style, pre-break notification, skip behavior, sound, screen lock and the extra reminder; "Settings → Detection" adjusts usage detection; "Settings → Status Bar" and "Settings → Appearance" adjust the icon and popups. The preview at the top of these pages updates as you change settings.
+"Settings → Reminders" adjusts reminder style, pre-break notification, break start/end notifications, skip behavior, sound, screen lock and the extra reminder; "Settings → Detection" adjusts usage detection; "Settings → Status Bar" and "Settings → Appearance" adjust the icon and popups. The preview at the top of these pages updates as you change settings.
 
 ## Data and privacy
 

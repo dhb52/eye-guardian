@@ -258,35 +258,28 @@ final class AppModel: ObservableObject {
 
         let locked = systemState.isLocked
         let asleep = systemState.isAsleep
-        let smart = settings.usageMode == .smart && !settings.movieMode
-        let anyDetector = settings.effectiveDetectMouse
-            || settings.effectiveDetectKeyboard
-            || settings.effectiveDetectScreenChanges
-
-        let using: Bool
-        if settings.movieMode || settings.usageMode == .dumb || !anyDetector {
-            using = !locked && !asleep
-        } else {
-            let activityWindow: TimeInterval = 60
-            let mouseActive = settings.effectiveDetectMouse &&
-                (usageDetector.lastMouse.map { now.timeIntervalSince($0) <= activityWindow } ?? false)
-            let keyboardActive = settings.effectiveDetectKeyboard &&
-                (usageDetector.lastKeyboard.map { now.timeIntervalSince($0) <= activityWindow } ?? false)
-            let screenChangeActive = settings.effectiveDetectScreenChanges &&
-                (usageDetector.lastScreen.map { now.timeIntervalSince($0) <= activityWindow } ?? false)
-            using = mouseActive || keyboardActive || screenChangeActive
-        }
-
         let inBreak = breakSession != nil
-        let resting = inBreak || RestDetector.isResting(
+        let screenCoverage = settings.movieMode && settings.usageMode == .smart && !locked && !asleep
+            ? FullScreenDetector.classifyFrontmost()
+            : ScreenCoverage.none
+        let usage = UsageResolver.resolve(
             now: now,
-            lastActivityAt: usageDetector.lastActivityAt,
+            movieMode: settings.movieMode,
+            usageMode: settings.usageMode,
+            detectMouse: settings.effectiveDetectMouse,
+            detectKeyboard: settings.effectiveDetectKeyboard,
+            detectScreenChanges: settings.effectiveDetectScreenChanges,
             locked: locked,
             asleep: asleep,
-            inBreak: false,
-            smartMode: smart
+            inBreak: inBreak,
+            screenCoverage: screenCoverage,
+            lastMouse: usageDetector.lastMouse,
+            lastKeyboard: usageDetector.lastKeyboard,
+            lastScreen: usageDetector.lastScreen,
+            lastActivityAt: usageDetector.lastActivityAt
         )
-        let screenActive = !inBreak && using && !locked && !asleep
+        let resting = usage.resting
+        let screenActive = usage.screenActive
         let snoozed = snoozeUntil.map { $0 > now } ?? false
 
         if !inBreak {
@@ -337,13 +330,18 @@ final class AppModel: ObservableObject {
             }
         } else {
             let config = schedulerConfig(effective, repeatMinutes: timing.repeatMinutes)
-            let decision = scheduler.evaluate(
-                now: now,
-                fatigue: engine.fatigue,
-                config: config,
-                todayScreenMinutes: todayScreenMinutes,
-                inBreak: false
-            )
+            let decision: ReminderDecision
+            if usage.remindersPaused {
+                decision = .none
+            } else {
+                decision = scheduler.evaluate(
+                    now: now,
+                    fatigue: engine.fatigue,
+                    config: config,
+                    todayScreenMinutes: todayScreenMinutes,
+                    inBreak: false
+                )
+            }
             handle(decision, effective: effective)
         }
     }
@@ -514,6 +512,7 @@ final class AppModel: ObservableObject {
                          restMinutes: max(1, session.totalSeconds / 60))
         fatigue = engine.fatigue
         playSound()
+        if settings.notifyOnBreakEnd { notifications.postBreakEnded() }
         breakSession = nil
         reminderWindows.hide(restoreFocus: !settings.lockScreenAtBreakEnd)
         updateDockIcon(force: true)
@@ -571,6 +570,7 @@ final class AppModel: ObservableObject {
         )
         breakSession = session
         store.insertAlertStart(at: now, style: style)
+        if settings.notifyOnBreakStart { notifications.postBreakStarted() }
         if triggeredByReminder {
             scheduler.reminderShown(at: now, config: schedulerConfig(effective, repeatMinutes: timing.repeatMinutes))
         }

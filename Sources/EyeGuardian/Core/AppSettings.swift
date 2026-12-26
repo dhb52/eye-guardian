@@ -17,6 +17,8 @@ struct AppSettings: Codable, Equatable {
     var notificationIntervalMinutes: Int = 5
     var preReminderNotification: Bool = true
     var playSoundAtBreakEnd: Bool = true
+    var notifyOnBreakStart: Bool = true
+    var notifyOnBreakEnd: Bool = true
     var lockScreenAtBreakEnd: Bool = false
     var skipMode: SkipMode = .button
     var showSkipButton: Bool = true
@@ -98,6 +100,7 @@ struct AppSettings: Codable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case fatigueThresholdMinutes, restMinutes, reminderStyle, notificationIntervalMinutes
         case preReminderNotification, playSoundAtBreakEnd, lockScreenAtBreakEnd, skipMode
+        case notifyOnBreakStart, notifyOnBreakEnd
         case showSkipButton, showDockIcon, showStatusBarIcon, statusShowFatiguePercent
         case statusShowScreenTimeHours, statusShowScreenTimeMinutes, statusShowReminderCount
         case ringStyle, ringPalette, ringThickness, statusIconSize, language
@@ -139,6 +142,8 @@ struct AppSettings: Codable, Equatable {
         notificationIntervalMinutes = (try? c.decodeIfPresent(Int.self, forKey: .notificationIntervalMinutes)) ?? d.notificationIntervalMinutes
         preReminderNotification = (try? c.decodeIfPresent(Bool.self, forKey: .preReminderNotification)) ?? d.preReminderNotification
         playSoundAtBreakEnd = (try? c.decodeIfPresent(Bool.self, forKey: .playSoundAtBreakEnd)) ?? d.playSoundAtBreakEnd
+        notifyOnBreakStart = (try? c.decodeIfPresent(Bool.self, forKey: .notifyOnBreakStart)) ?? d.notifyOnBreakStart
+        notifyOnBreakEnd = (try? c.decodeIfPresent(Bool.self, forKey: .notifyOnBreakEnd)) ?? d.notifyOnBreakEnd
         lockScreenAtBreakEnd = (try? c.decodeIfPresent(Bool.self, forKey: .lockScreenAtBreakEnd)) ?? d.lockScreenAtBreakEnd
         skipMode = (try? c.decodeIfPresent(SkipMode.self, forKey: .skipMode)) ?? d.skipMode
         showSkipButton = (try? c.decodeIfPresent(Bool.self, forKey: .showSkipButton)) ?? d.showSkipButton

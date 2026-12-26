@@ -204,6 +204,10 @@ struct SettingsView: View {
                 SettingsDivider()
                 preReminderRow
                 SettingsDivider()
+                breakStartNotificationRow
+                SettingsDivider()
+                breakEndNotificationRow
+                SettingsDivider()
                 playSoundRow
                 SettingsDivider()
                 lockScreenRow
@@ -237,6 +241,26 @@ struct SettingsView: View {
                     title: L10n.t("PreReminder"),
                     subtitle: L10n.t("PreReminderHint")) {
             Toggle("", isOn: $model.settings.preReminderNotification)
+                .labelsHidden()
+                .toggleStyle(.switch)
+        }
+    }
+
+    private var breakStartNotificationRow: some View {
+        SettingsRow(icon: "bell.badge", tint: .orange,
+                    title: L10n.t("NotifyBreakStart"),
+                    subtitle: L10n.t("NotifyBreakStartHint")) {
+            Toggle("", isOn: $model.settings.notifyOnBreakStart)
+                .labelsHidden()
+                .toggleStyle(.switch)
+        }
+    }
+
+    private var breakEndNotificationRow: some View {
+        SettingsRow(icon: "bell.fill", tint: .orange,
+                    title: L10n.t("NotifyBreakEnd"),
+                    subtitle: L10n.t("NotifyBreakEndHint")) {
+            Toggle("", isOn: $model.settings.notifyOnBreakEnd)
                 .labelsHidden()
                 .toggleStyle(.switch)
         }
