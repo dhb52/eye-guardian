@@ -1,18 +1,87 @@
+import AppKit
 import SwiftUI
 
 struct FullScreenReminderView: View {
     @ObservedObject var session: BreakSessionModel
     let onSkip: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var palette: BreakPalette { session.background.palette }
+    private var challengeActive: Bool { session.stage != .idle }
+
     var body: some View {
         ZStack {
-            ReminderBackdrop(session: session)
-            ReminderContent(session: session, compact: false, onSkip: onSkip)
+            BreakBackdrop(background: session.background, image: session.backgroundImage)
+            BreathingHalo(color: palette.halo, paused: challengeActive)
+            Color(hex: 0x120903)
+                .opacity(challengeActive ? 0.52 : 0)
+                .animation(reduceMotion ? .linear(duration: 0.18) : .easeOut(duration: 0.2),
+                           value: challengeActive)
+            lockStage
+                .scaleEffect(challengeActive && !reduceMotion ? 0.92 : 1)
+                .offset(y: challengeActive && !reduceMotion ? -90 : 0)
+                .opacity(challengeActive ? 0.30 : 1)
+                .animation(reduceMotion ? .easeOut(duration: 0.18) : .easeOut(duration: 0.22),
+                           value: challengeActive)
+            if challengeActive {
+                SkipChallengeCard(session: session, compact: false,
+                                  onCancel: { session.cancelChallenge() },
+                                  onFinished: onSkip)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
+            }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black)
         .ignoresSafeArea()
-        .onExitCommand {
-            if session.requestSkip() {
-                onSkip()
+        .breakAppear()
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: challengeActive)
+    }
+
+    private var lockStage: some View {
+        ZStack {
+            VStack {
+                BreakStatusChip(palette: palette)
+                    .padding(.top, 56)
+                Spacer(minLength: 0)
+            }
+            VStack(spacing: 0) {
+                Text(session.title)
+                    .font(.system(size: 24, weight: .regular))
+                    .kerning(7.7)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                    .foregroundStyle(palette.titleInk)
+                    .padding(.horizontal, 220)
+                    .padding(.bottom, 38)
+                BreakCountdownRing(session: session, palette: palette,
+                                   size: 300, lineWidth: 3, fontSize: 80)
+                if let screenTime = session.screenTimeText {
+                    Text(screenTime)
+                        .font(.system(size: 13))
+                        .kerning(2.1)
+                        .foregroundStyle(palette.muted)
+                        .padding(.top, 38)
+                }
+            }
+            if session.skipAvailable {
+                VStack {
+                    Spacer(minLength: 0)
+                    BreakSkipButton(palette: palette) {
+                        if session.requestSkip() { onSkip() }
+                    }
+                    .padding(.bottom, 64)
+                }
+            }
+            VStack {
+                Spacer(minLength: 0)
+                HStack {
+                    BreakBrandMark(color: palette.brandInk)
+                    Spacer(minLength: 0)
+                }
+                .padding(.leading, 56)
+                .padding(.bottom, 54)
             }
         }
     }
@@ -20,160 +89,76 @@ struct FullScreenReminderView: View {
 
 struct MiniReminderView: View {
     @ObservedObject var session: BreakSessionModel
-    let onSkip: () -> Void
+    let onRequestSkip: () -> Void
+
+    private var palette: BreakPalette { session.background.palette }
 
     var body: some View {
-        ZStack {
-            ReminderBackdrop(session: session)
-            ReminderContent(session: session, compact: true, onSkip: onSkip)
+        ZStack(alignment: .topLeading) {
+            BreakBackdrop(background: session.background, image: session.backgroundImage)
+            BreathingHalo(color: palette.halo, paused: false, compact: true)
+                .offset(x: -54, y: -36)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .center, spacing: 0) {
+                    BreakStatusChip(palette: palette, compact: true)
+                    Spacer(minLength: 0)
+                    Image(systemName: "eye")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(palette.foreground.opacity(0.46))
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
+                HStack(alignment: .center, spacing: 20) {
+                    BreakCountdownRing(session: session, palette: palette,
+                                       size: 104, lineWidth: 2.5, fontSize: 27)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(session.title)
+                            .font(.system(size: 19, weight: .regular))
+                            .kerning(4.5)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .foregroundStyle(palette.titleInk)
+                        if let screenTime = session.screenTimeText {
+                            Text(screenTime)
+                                .font(.system(size: 11.5))
+                                .kerning(1.15)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                                .foregroundStyle(palette.muted)
+                                .padding(.top, 9)
+                        }
+                        if session.skipAvailable {
+                            BreakSkipButton(palette: palette, compact: true, action: onRequestSkip)
+                                .padding(.top, 18)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 22)
+                .padding(.top, 20)
+                Spacer(minLength: 0)
+            }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .frame(width: 360, height: 230, alignment: .topLeading)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .strokeBorder(Color.white.opacity(0.18))
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(palette.panelStroke, lineWidth: 1)
         )
-        .onExitCommand {
-            if session.requestSkip() {
-                onSkip()
-            }
-        }
+        .breakAppear()
     }
 }
 
-private struct ReminderBackdrop: View {
-    let session: BreakSessionModel
-
-    var body: some View {
-        Group {
-            switch session.background {
-            case .customImage:
-                if let image = session.backgroundImage {
-                    Image(nsImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .overlay(Color.black.opacity(0.45))
-                        .clipped()
-                } else {
-                    systemGradient
-                }
-            case .light:
-                LinearGradient(colors: [Color(white: 0.98), Color(white: 0.87)],
-                               startPoint: .top, endPoint: .bottom)
-            case .dark:
-                LinearGradient(colors: [Color(white: 0.12), Color(white: 0.03)],
-                               startPoint: .top, endPoint: .bottom)
-            case .purple:
-                LinearGradient(colors: [Theme.accent, Theme.accentDeep],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-            case .system:
-                systemGradient
-            }
-        }
-    }
-
-    private var systemGradient: some View {
-        LinearGradient(colors: [Theme.accent, Theme.accentDeep],
-                       startPoint: .topLeading, endPoint: .bottomTrailing)
-    }
-}
-
-private struct ReminderContent: View {
+struct CompactChallengePanel: View {
     @ObservedObject var session: BreakSessionModel
-    let compact: Bool
     let onSkip: () -> Void
-
-    private var foreground: Color {
-        session.background == .light ? .black : .white
-    }
+    let onCancel: () -> Void
 
     var body: some View {
-        VStack(spacing: compact ? 10 : 26) {
-            Text(session.title)
-                .font(.system(size: compact ? 19 : 34, weight: .semibold))
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-
-            ZStack {
-                Circle()
-                    .stroke(foreground.opacity(0.2), lineWidth: compact ? 8 : 16)
-                Circle()
-                    .trim(from: 0, to: session.progress)
-                    .stroke(foreground,
-                            style: StrokeStyle(lineWidth: compact ? 8 : 16, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .animation(.linear(duration: 0.25), value: session.progress)
-                Text(session.timeText)
-                    .font(.system(size: compact ? 38 : 64, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-            }
-            .frame(width: compact ? 118 : 220, height: compact ? 118 : 220)
-
-            if let screenTime = session.screenTimeText {
-                Text(screenTime)
-                    .font(compact ? .caption : .subheadline)
-                    .opacity(0.85)
-            }
-
-            if case .challenge(let a, let b, let error) = session.stage {
-                challenge(a: a, b: b, error: error)
-            } else if session.skipAvailable {
-                Button {
-                    if session.requestSkip() {
-                        onSkip()
-                    }
-                } label: {
-                    Text(L10n.t("Skip"))
-                        .font(.system(size: compact ? 13 : 16, weight: .medium))
-                        .padding(.horizontal, compact ? 18 : 26)
-                        .padding(.vertical, compact ? 6 : 9)
-                        .background(Capsule().fill(foreground.opacity(0.18)))
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .foregroundStyle(foreground)
-        .padding(compact ? 16 : 40)
-    }
-
-    private func challenge(a: Int, b: Int, error: Bool) -> some View {
-        VStack(spacing: 8) {
-            Text(L10n.f("ChallengeIntro", "\(a) × \(b) = ?"))
-                .font(compact ? .callout : .title3)
-
-            TextField(L10n.t("EnterAnswer"), text: $session.answer)
-                .textFieldStyle(.roundedBorder)
-                .foregroundStyle(Color(nsColor: .textColor))
-                .frame(width: compact ? 160 : 220)
-                .onSubmit {
-                    if session.submitChallenge() {
-                        onSkip()
-                    }
-                }
-
-            if error {
-                Text(L10n.t("ChallengeError"))
-                    .font(.caption)
-                    .foregroundStyle(.red)
-            }
-
-            HStack(spacing: 10) {
-                Button(L10n.t("CancelAndRest")) {
-                    session.cancelChallenge()
-                }
-                Button(L10n.t("SubmitAndSkip")) {
-                    if session.submitChallenge() {
-                        onSkip()
-                    }
-                }
-            }
-            .buttonStyle(.bordered)
-            .foregroundStyle(Color(nsColor: .controlTextColor))
-            .controlSize(compact ? .small : .regular)
-        }
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(foreground.opacity(0.12))
-        )
+        SkipChallengeCard(session: session, compact: true,
+                          onCancel: onCancel, onFinished: onSkip)
+            .frame(width: 508, height: 628, alignment: .center)
+            .breakAppear()
     }
 }

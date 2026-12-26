@@ -163,11 +163,14 @@
 "Range" = "范围";
 "Granularity" = "粒度";
 
-"ChallengeIntro" = "算术题：%@";
 "ChallengeError" = "答案错误，请重试。";
 "CancelAndRest" = "取消并继续休息";
 "SubmitAndSkip" = "提交并跳过休息";
-"EnterAnswer" = "输入答案";
+"SkipChallengeTitle" = "跳过休息";
+"SkipChallengeSubtitle" = "回答正确即可提前结束本次休息";
+"ClearAnswer" = "清空";
+"DeleteLastDigit" = "删除最后一位";
+"AnswerField" = "答案";
 "ScreenTimeTodayFormat" = "今日使用时长：%@";
 "ExtraReminderBody" = "今日已使用 %d 小时。";
 "PreBreakTitle" = "准备休息";

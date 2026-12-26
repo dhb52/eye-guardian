@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>Scheme B · 雾面玻璃</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; }
+  html { scrollbar-width: none; }
+  ::-webkit-scrollbar { display: none; }
+  .screen {
+    position: relative; width: 1440px; height: 900px; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased; font-kerning: normal; color: #fff;
+  }
+  .layer { position: absolute; inset: 0; }
+  .bg-b { background: linear-gradient(158deg, #120F22 0%, #251A42 42%, #3B2359 70%, #181129 100%); }
+  .blob { position: absolute; border-radius: 50%; filter: blur(90px); }
+  .blob-1 { width: 760px; height: 640px; left: -160px; top: -200px; background: radial-gradient(circle, rgba(255,168,80,.85) 0%, rgba(255,168,80,0) 66%); }
+  .blob-2 { width: 820px; height: 720px; right: -220px; bottom: -260px; background: radial-gradient(circle, rgba(232,86,176,.58) 0%, rgba(232,86,176,0) 66%); }
+  .blob-3 { width: 900px; height: 760px; left: 50%; top: 52%; transform: translate(-50%,-50%); background: radial-gradient(circle, rgba(126,92,214,.50) 0%, rgba(126,92,214,0) 68%); }
+  .grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
+    opacity: .05; mix-blend-mode: overlay;
+  }
+  .vignette-b { background: radial-gradient(125% 105% at 50% 45%, rgba(0,0,0,0) 52%, rgba(6,3,16,.46) 100%); }
+
+  .chip-b {
+    position: absolute; top: 54px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 9px;
+    padding: 9px 21px 9px 18px; border-radius: 999px;
+    background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.26);
+    box-shadow: 0 10px 30px rgba(8,4,20,.28), inset 0 1px 0 rgba(255,255,255,.30);
+    backdrop-filter: blur(26px) saturate(150%);
+    font-size: 12.5px; font-weight: 500; letter-spacing: .22em; color: rgba(255,255,255,.90);
+  }
+  .chip-b .dot { width: 6px; height: 6px; border-radius: 50%; background: #FFB55E; box-shadow: 0 0 10px rgba(255,181,94,.9); }
+  .chip-b .txt { margin-right: -.22em; }
+
+  .stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .glass-card {
+    width: 600px; padding: 42px 48px 40px; border-radius: 38px;
+    background: linear-gradient(158deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.075) 46%, rgba(255,255,255,.12) 100%);
+    border: 1px solid rgba(255,255,255,.26);
+    box-shadow: 0 44px 110px rgba(6,3,16,.46), inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(255,255,255,.06);
+    backdrop-filter: blur(46px) saturate(150%);
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .title-b { font-size: 25px; font-weight: 500; letter-spacing: .20em; margin-right: -.20em; color: rgba(255,255,255,.95); }
+  .ring-b { position: relative; width: 264px; height: 264px; margin-top: 28px; display: flex; align-items: center; justify-content: center; }
+  .ring-b svg { position: absolute; inset: 0; transform: rotate(-90deg); filter: drop-shadow(0 0 14px rgba(255,170,84,.42)); }
+  .time-b { font-size: 66px; font-weight: 500; letter-spacing: -.01em; line-height: 1; color: #FFFDFB; font-variant-numeric: tabular-nums; }
+  .screen-time-b { margin-top: 22px; font-size: 13px; letter-spacing: .12em; color: rgba(255,255,255,.66); }
+  .skip-b {
+    margin-top: 30px; padding: 13px 40px; border-radius: 999px;
+    background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.28);
+    box-shadow: 0 14px 34px rgba(6,3,16,.30), inset 0 1px 0 rgba(255,255,255,.28);
+    backdrop-filter: blur(26px) saturate(150%);
+    font-size: 14px; letter-spacing: .18em; text-indent: .18em; font-weight: 500; color: rgba(255,255,255,.92);
+  }
+  .brand-b { position: absolute; left: 56px; bottom: 54px; display: flex; align-items: center; gap: 10px; color: rgba(255,255,255,.44); font-size: 11px; letter-spacing: .30em; font-weight: 600; }
+  .brand-b span { margin-right: -.30em; }
+  .brand-b svg { display: block; }
+
+  /* unlock */
+  .scrim-b { background: rgba(8,5,18,.46); }
+  .unlock-b .stage { transform: translateY(-110px) scale(.90); opacity: .22; filter: blur(10px); }
+  .unlock-b .chip-b { opacity: .40; }
+  .unlock-b .brand-b { opacity: .40; }
+  .modal-b {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    width: 640px; padding: 36px 44px 34px; border-radius: 34px;
+    background: linear-gradient(165deg, rgba(64,48,96,.76) 0%, rgba(34,24,56,.74) 55%, rgba(24,17,40,.80) 100%);
+    border: 1px solid rgba(255,255,255,.24);
+    box-shadow: 0 56px 140px rgba(3,1,10,.62), inset 0 1px 0 rgba(255,255,255,.30);
+    backdrop-filter: blur(52px) saturate(165%);
+    display: flex; flex-direction: column; align-items: center; color: #fff;
+  }
+  .modal-icon-b { width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.20); display: flex; align-items: center; justify-content: center; box-shadow: inset 0 1px 0 rgba(255,255,255,.25); color: rgba(255,214,160,.95); }
+  .modal-title-b { margin-top: 14px; font-size: 18px; font-weight: 600; letter-spacing: .14em; margin-right: -.14em; color: rgba(255,255,255,.94); }
+  .modal-sub-b { margin-top: 7px; font-size: 12px; letter-spacing: .05em; color: rgba(255,255,255,.56); }
+  .eq-line-b { margin-top: 24px; display: flex; align-items: center; gap: 16px; }
+  .eq-line-b .expr { font-size: 46px; font-weight: 300; letter-spacing: .01em; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.95); }
+  .answer-b {
+    width: 148px; height: 64px; border-radius: 18px;
+    background: rgba(255,255,255,.11); border: 1.5px solid rgba(255,255,255,.42);
+    box-shadow: 0 0 0 4px rgba(255,180,105,.20), inset 0 1px 0 rgba(255,255,255,.26);
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    font-size: 32px; font-weight: 500; font-variant-numeric: tabular-nums;
+  }
+  .caret-b { display: inline-block; width: 2px; height: 30px; background: #FFB55E; border-radius: 1px; }
+  .keypad-b { margin-top: 24px; width: 384px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .key-b {
+    height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+    font-size: 19px; color: rgba(255,255,255,.93);
+    background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.13);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 2px 6px rgba(6,3,18,.18);
+    font-variant-numeric: tabular-nums;
+  }
+  .key-b .lbl { font-size: 12.5px; letter-spacing: .08em; color: rgba(255,255,255,.62); }
+  .actions-b { margin-top: 20px; width: 100%; display: flex; gap: 12px; }
+  .btn-ghost-b { flex: 1; height: 46px; border-radius: 999px; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.20); display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 13.5px; letter-spacing: .04em; color: rgba(255,255,255,.86); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+  .btn-primary-b { flex: 1; height: 46px; border-radius: 999px; background: linear-gradient(180deg, #FFB55E 0%, #EE8A2B 100%); color: #2B1607; font-size: 14.5px; font-weight: 600; letter-spacing: .05em; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 30px rgba(238,138,43,.38), inset 0 1px 0 rgba(255,255,255,.45); }
+  .kbd-b { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 10.5px; padding: 2px 6px; border-radius: 5px; border: 1px solid rgba(255,255,255,.26); background: rgba(255,255,255,.08); color: rgba(255,255,255,.68); }
+</style>
+</head>
+<body>
+
+<div class="screen lock-b">
+  <div class="layer bg-b"></div>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+  <div class="layer grain"></div>
+  <div class="layer vignette-b"></div>
+  <div class="chip-b"><i class="dot"></i><span class="txt">休息中</span></div>
+  <div class="stage">
+    <div class="glass-card">
+      <div class="title-b">休息一下</div>
+      <div class="ring-b">
+        <svg width="264" height="264" viewBox="0 0 264 264">
+          <defs>
+            <linearGradient id="ring-b" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#FFE1B8"/><stop offset="1" stop-color="#FF9B45"/>
+            </linearGradient>
+          </defs>
+          <circle cx="132" cy="132" r="120" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="9"/>
+          <circle cx="132" cy="132" r="120" fill="none" stroke="url(#ring-b)" stroke-width="9" stroke-linecap="round" stroke-dasharray="121 754"/>
+        </svg>
+        <div class="time-b">04:12</div>
+      </div>
+      <div class="screen-time-b">今日使用时长：8h 2m</div>
+    </div>
+    <div class="skip-b">跳过</div>
+  </div>
+  <div class="brand-b">
+    <svg width="17" height="12" viewBox="0 0 24 16" fill="none"><path d="M1.5 8C4.2 3.8 8 1.8 12 1.8s7.8 2 10.5 6.2C19.8 12.2 16 14.2 12 14.2S4.2 12.2 1.5 8Z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="8" r="2.7" fill="currentColor"/></svg>
+    <span>EYE GUARDIAN</span>
+  </div>
+</div>
+
+<div class="screen unlock-b">
+  <div class="layer bg-b"></div>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+  <div class="layer grain"></div>
+  <div class="layer vignette-b"></div>
+  <div class="layer scrim-b"></div>
+  <div class="chip-b"><i class="dot"></i><span class="txt">休息中</span></div>
+  <div class="stage">
+    <div class="glass-card">
+      <div class="title-b">休息一下</div>
+      <div class="ring-b">
+        <svg width="264" height="264" viewBox="0 0 264 264">
+          <defs>
+            <linearGradient id="ring-b2" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#FFE1B8"/><stop offset="1" stop-color="#FF9B45"/>
+            </linearGradient>
+          </defs>
+          <circle cx="132" cy="132" r="120" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="9"/>
+          <circle cx="132" cy="132" r="120" fill="none" stroke="url(#ring-b2)" stroke-width="9" stroke-linecap="round" stroke-dasharray="121 754"/>
+        </svg>
+        <div class="time-b">04:12</div>
+      </div>
+      <div class="screen-time-b">今日使用时长：8h 2m</div>
+    </div>
+    <div class="skip-b">跳过</div>
+  </div>
+  <div class="brand-b">
+    <svg width="17" height="12" viewBox="0 0 24 16" fill="none"><path d="M1.5 8C4.2 3.8 8 1.8 12 1.8s7.8 2 10.5 6.2C19.8 12.2 16 14.2 12 14.2S4.2 12.2 1.5 8Z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="8" r="2.7" fill="currentColor"/></svg>
+    <span>EYE GUARDIAN</span>
+  </div>
+
+  <div class="modal-b">
+    <div class="modal-icon-b">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10.5" width="15" height="10" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </div>
+    <div class="modal-title-b">跳过休息</div>
+    <div class="modal-sub-b">回答正确即可提前结束本次休息</div>
+    <div class="eq-line-b">
+      <span class="expr">12 × 7 =</span>
+      <div class="answer-b">84<i class="caret-b"></i></div>
+    </div>
+    <div class="keypad-b">
+      <div class="key-b">1</div><div class="key-b">2</div><div class="key-b">3</div>
+      <div class="key-b">4</div><div class="key-b">5</div><div class="key-b">6</div>
+      <div class="key-b">7</div><div class="key-b">8</div><div class="key-b">9</div>
+      <div class="key-b"><span class="lbl">清空</span></div><div class="key-b">0</div><div class="key-b">⌫</div>
+    </div>
+    <div class="actions-b">
+      <div class="btn-ghost-b"><span class="kbd-b">esc</span>取消并继续休息</div>
+      <div class="btn-primary-b">提交并跳过休息</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

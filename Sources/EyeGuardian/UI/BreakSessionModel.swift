@@ -5,6 +5,7 @@ final class BreakSessionModel: ObservableObject {
     enum Stage: Equatable {
         case idle
         case challenge(a: Int, b: Int, error: Bool)
+        case success(a: Int, b: Int)
     }
 
     let totalSeconds: Int
@@ -88,17 +89,61 @@ final class BreakSessionModel: ObservableObject {
         }
     }
 
+    func appendDigit(_ digit: Int) {
+        guard case .challenge(let a, let b, _) = stage, answer.count < 3 else { return }
+        answer.append(String(digit))
+        stage = .challenge(a: a, b: b, error: false)
+    }
+
+    func deleteLastDigit() {
+        guard case .challenge(let a, let b, _) = stage, !answer.isEmpty else { return }
+        answer.removeLast()
+        stage = .challenge(a: a, b: b, error: false)
+    }
+
+    func clearAnswer() {
+        guard case .challenge(let a, let b, _) = stage else { return }
+        answer = ""
+        stage = .challenge(a: a, b: b, error: false)
+    }
+
+    func setAnswer(_ raw: String) {
+        guard case .challenge(let a, let b, _) = stage else { return }
+        var digits = ""
+        for scalar in raw.unicodeScalars where scalar.value >= 48 && scalar.value <= 57 {
+            digits.unicodeScalars.append(scalar)
+            if digits.count == 3 { break }
+        }
+        guard digits != answer else { return }
+        answer = digits
+        stage = .challenge(a: a, b: b, error: false)
+    }
+
     func submitChallenge() -> Bool {
         guard case .challenge(let a, let b, _) = stage else { return false }
-        if Int(answer.trimmingCharacters(in: .whitespaces)) == a * b {
+        if Int(answer) == a * b {
+            stage = .success(a: a, b: b)
             return true
         }
+        answer = ""
         stage = .challenge(a: a, b: b, error: true)
         return false
     }
 
     func cancelChallenge() {
+        if case .success = stage { return }
         stage = .idle
         answer = ""
+    }
+
+    /// Returns true when the break should be skipped.
+    func handleEscape() -> Bool {
+        switch stage {
+        case .challenge, .success:
+            cancelChallenge()
+            return false
+        case .idle:
+            return requestSkip()
+        }
     }
 }

@@ -163,11 +163,14 @@
 "Range" = "Range";
 "Granularity" = "Granularity";
 
-"ChallengeIntro" = "Arithmetic challenge: %@";
 "ChallengeError" = "Incorrect answer. Please try again.";
 "CancelAndRest" = "Cancel and continue resting";
 "SubmitAndSkip" = "Submit answer and skip break";
-"EnterAnswer" = "Enter the answer";
+"SkipChallengeTitle" = "Skip this break";
+"SkipChallengeSubtitle" = "Answer correctly to end this break early.";
+"ClearAnswer" = "Clear";
+"DeleteLastDigit" = "Delete last digit";
+"AnswerField" = "Answer";
 "ScreenTimeTodayFormat" = "Screen time today: %@";
 "ExtraReminderBody" = "You have used the computer for %d hours today.";
 "PreBreakTitle" = "Take a break";

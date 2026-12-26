@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>Scheme C · 紧凑版（迷你弹窗 360×230 / 紧凑解题面板）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; }
+  html { scrollbar-width: none; }
+  ::-webkit-scrollbar { display: none; }
+  .canvas {
+    position: relative; width: 1160px; height: 700px; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased; font-kerning: normal; color: #F7F1EA;
+    background:
+      radial-gradient(70% 60% at 50% 40%, rgba(255,166,76,.10) 0%, rgba(255,166,76,0) 70%),
+      linear-gradient(165deg, #23160D 0%, #120E0B 100%);
+  }
+  .caption { position: absolute; font-size: 12px; letter-spacing: .16em; color: rgba(250,244,237,.44); }
+
+  /* mini break popup 360×230 */
+  .mini {
+    position: absolute; left: 70px; top: 130px; width: 360px; height: 230px; border-radius: 20px; overflow: hidden;
+    background:
+      radial-gradient(90% 80% at 60% 105%, rgba(240,147,43,.30) 0%, rgba(240,147,43,0) 62%),
+      linear-gradient(165deg, #2E1A0D 0%, #4E2A11 34%, #7B4014 64%, #96500F 100%);
+    border: 1px solid rgba(255,214,160,.18);
+    box-shadow: 0 30px 70px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.14);
+  }
+  .mini-halo {
+    position: absolute; width: 280px; height: 280px; left: -54px; top: -36px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,190,120,.38) 0%, rgba(255,168,84,.10) 46%, rgba(255,168,84,0) 70%);
+    filter: blur(6px);
+  }
+  .mini-head { position: absolute; left: 20px; right: 20px; top: 16px; display: flex; align-items: center; justify-content: space-between; }
+  .mini-chip {
+    display: flex; align-items: center; gap: 7px; padding: 5px 12px 5px 10px; border-radius: 999px;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+    font-size: 10.5px; font-weight: 500; letter-spacing: .22em; color: rgba(250,244,237,.86);
+  }
+  .mini-chip .dot { width: 5px; height: 5px; border-radius: 50%; background: #FFC46B; box-shadow: 0 0 8px rgba(255,196,107,.9); }
+  .mini-chip .txt { margin-right: -.22em; }
+  .mini-mark { color: rgba(250,244,237,.46); display: flex; }
+  .mini-body { position: absolute; left: 22px; right: 22px; top: 62px; bottom: 20px; display: flex; align-items: center; gap: 20px; }
+  .mini-ring { position: relative; width: 104px; height: 104px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .mini-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); filter: drop-shadow(0 0 6px rgba(255,170,84,.50)); }
+  .mini-time { font-size: 27px; font-weight: 300; letter-spacing: .005em; line-height: 1; color: #FFF9F3; font-variant-numeric: tabular-nums; }
+  .mini-info { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .mini-title { font-size: 19px; font-weight: 400; letter-spacing: .24em; margin-right: -.24em; color: rgba(250,244,237,.94); }
+  .mini-screen { margin-top: 9px; font-size: 11.5px; letter-spacing: .10em; color: rgba(250,244,237,.70); }
+  .mini-skip {
+    margin-top: 18px; align-self: flex-start; padding: 7px 18px; border-radius: 999px;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.22);
+    font-size: 12px; letter-spacing: .18em; text-indent: .18em; color: rgba(250,244,237,.82);
+  }
+
+  /* compact skip challenge panel (420 wide) */
+  .compact-modal {
+    position: absolute; left: 650px; top: 130px; width: 420px; padding: 26px 30px 24px; border-radius: 26px;
+    background: linear-gradient(168deg, rgba(56,33,16,.96) 0%, rgba(30,19,11,.97) 100%);
+    border: 1px solid rgba(255,208,150,.16);
+    box-shadow: 0 44px 110px rgba(0,0,0,.66), inset 0 1px 0 rgba(255,255,255,.11);
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .c-icon { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; color: rgba(255,205,140,.92); }
+  .c-title { margin-top: 10px; font-size: 16px; font-weight: 500; letter-spacing: .20em; margin-right: -.20em; color: rgba(250,244,237,.94); }
+  .c-sub { margin-top: 5px; font-size: 11px; letter-spacing: .05em; color: rgba(250,244,237,.46); }
+  .c-eq { margin-top: 16px; font-size: 36px; font-weight: 300; letter-spacing: .01em; color: rgba(250,244,237,.95); font-variant-numeric: tabular-nums; }
+  .c-answer {
+    margin-top: 12px; width: 100%; height: 52px; border-radius: 15px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; font-weight: 500; color: #FDF8F2; font-variant-numeric: tabular-nums;
+    background: rgba(255,255,255,.05); border: 1.5px solid rgba(255,170,84,.62);
+    box-shadow: 0 0 0 3px rgba(255,160,64,.14), inset 0 1px 0 rgba(255,255,255,.07);
+  }
+  .c-caret { display: inline-block; width: 2px; height: 24px; background: #FFB55E; margin-left: 3px; border-radius: 1px; }
+  .c-keypad { margin-top: 14px; width: 300px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .c-key {
+    height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: rgba(250,244,237,.90);
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.07); font-variant-numeric: tabular-nums;
+  }
+  .c-key .lbl { font-size: 11px; letter-spacing: .08em; color: rgba(250,244,237,.52); }
+  .c-actions { margin-top: 16px; width: 100%; display: flex; gap: 10px; }
+  .c-ghost { flex: 1; height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; letter-spacing: .02em; color: rgba(250,244,237,.78); }
+  .c-primary { flex: 1; height: 40px; border-radius: 12px; background: linear-gradient(180deg, #FFB55F 0%, #EE8B2D 100%); color: #2A1607; font-size: 13px; font-weight: 600; letter-spacing: .03em; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 24px rgba(238,139,45,.30), inset 0 1px 0 rgba(255,255,255,.42); }
+  .c-kbd { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 9.5px; padding: 1.5px 5px; border-radius: 4px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.05); color: rgba(255,255,255,.58); }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="caption" style="left: 70px; top: 96px;">迷你弹窗 · 360 × 230</div>
+  <div class="mini">
+    <div class="mini-halo"></div>
+    <div class="mini-head">
+      <div class="mini-chip"><i class="dot"></i><span class="txt">休息中</span></div>
+      <div class="mini-mark">
+        <svg width="17" height="12" viewBox="0 0 24 16" fill="none"><path d="M1.5 8C4.2 3.8 8 1.8 12 1.8s7.8 2 10.5 6.2C19.8 12.2 16 14.2 12 14.2S4.2 12.2 1.5 8Z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="8" r="2.7" fill="currentColor"/></svg>
+      </div>
+    </div>
+    <div class="mini-body">
+      <div class="mini-ring">
+        <svg width="104" height="104" viewBox="0 0 104 104">
+          <defs>
+            <linearGradient id="ring-mc" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#FFE0B6"/><stop offset="1" stop-color="#FF9E45"/>
+            </linearGradient>
+          </defs>
+          <circle cx="52" cy="52" r="48" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="2.5"/>
+          <circle cx="52" cy="52" r="48" fill="none" stroke="url(#ring-mc)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="48 302"/>
+        </svg>
+        <div class="mini-time">04:12</div>
+      </div>
+      <div class="mini-info">
+        <div class="mini-title">休息一下</div>
+        <div class="mini-screen">今日使用时长：8h 2m</div>
+        <div class="mini-skip">跳过</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="caption" style="left: 650px; top: 96px;">紧凑解题面板 · 宽 420</div>
+  <div class="compact-modal">
+    <div class="c-icon">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10.5" width="15" height="10" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </div>
+    <div class="c-title">跳过休息</div>
+    <div class="c-sub">回答正确即可提前结束本次休息</div>
+    <div class="c-eq">12 × 7 = ?</div>
+    <div class="c-answer">84<i class="c-caret"></i></div>
+    <div class="c-keypad">
+      <div class="c-key">1</div><div class="c-key">2</div><div class="c-key">3</div>
+      <div class="c-key">4</div><div class="c-key">5</div><div class="c-key">6</div>
+      <div class="c-key">7</div><div class="c-key">8</div><div class="c-key">9</div>
+      <div class="c-key"><span class="lbl">清空</span></div><div class="c-key">0</div><div class="c-key">⌫</div>
+    </div>
+    <div class="c-actions">
+      <div class="c-ghost"><span class="c-kbd">esc</span>取消并继续休息</div>
+      <div class="c-primary">提交并跳过休息</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

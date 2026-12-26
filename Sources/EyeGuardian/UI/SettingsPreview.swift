@@ -200,13 +200,18 @@ enum SettingsThumbnails {
             return AnyView(miniPopup)
         case .fullScreen:
             return AnyView(
-                LinearGradient(colors: [Theme.accent, Theme.accentDeep],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                    .overlay(
-                        Capsule()
-                            .fill(Color.white.opacity(0.9))
-                            .frame(width: 26, height: 4)
-                    )
+                ZStack {
+                    BreakDusk.gradient
+                    Circle()
+                        .strokeBorder(Color(hex: 0xFFE0B6), lineWidth: 1.5)
+                        .frame(width: 24, height: 24)
+                        .overlay(
+                            Text("04:12")
+                                .font(.system(size: 6.5, weight: .medium))
+                                .monospacedDigit()
+                                .foregroundStyle(BreakDusk.ink)
+                        )
+                }
             )
         }
     }
@@ -235,40 +240,45 @@ enum SettingsThumbnails {
     private static var miniPopup: some View {
         HStack(spacing: 5) {
             Circle()
-                .strokeBorder(Theme.selection, lineWidth: 2)
+                .strokeBorder(Color(hex: 0xFFE0B6), lineWidth: 2)
                 .frame(width: 16, height: 16)
             VStack(alignment: .leading, spacing: 2) {
-                Capsule().fill(Color.primary.opacity(0.22)).frame(width: 20, height: 3)
-                Capsule().fill(Color.primary.opacity(0.14)).frame(width: 14, height: 3)
+                Capsule().fill(Color(hex: 0xFAF4ED).opacity(0.90)).frame(width: 20, height: 3)
+                Capsule().fill(Color(hex: 0xFAF4ED).opacity(0.55)).frame(width: 14, height: 3)
             }
         }
         .padding(6)
         .frame(width: 62, height: 38)
         .background(
             RoundedRectangle(cornerRadius: 7)
-                .fill(Color(nsColor: .controlBackgroundColor))
+                .fill(
+                    LinearGradient(colors: [Color(hex: 0x4E2A11), Color(hex: 0x96500F)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                )
                 .overlay(
                     RoundedRectangle(cornerRadius: 7)
-                        .strokeBorder(Color.primary.opacity(0.10))
+                        .strokeBorder(Color(hex: 0xFFD6A0).opacity(0.22))
                 )
         )
     }
 
     static func popupSwatch(_ background: PopupBackground, imagePath: String?) -> AnyView {
         switch background {
-        case .system, .purple:
+        case .system:
+            return AnyView(BreakDusk.gradient)
+        case .purple:
             return AnyView(
-                LinearGradient(colors: [Theme.accent, Theme.accentDeep],
+                LinearGradient(colors: [Color(hex: 0x2A1B47), Color(hex: 0x140E25)],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
             )
         case .light:
             return AnyView(
-                LinearGradient(colors: [Color.white, Color(white: 0.86)],
+                LinearGradient(colors: [Color(hex: 0xFCF3E6), Color(hex: 0xE09C58)],
                                startPoint: .top, endPoint: .bottom)
             )
         case .dark:
             return AnyView(
-                LinearGradient(colors: [Color.white.opacity(0.12), Color.white.opacity(0.03)],
+                LinearGradient(colors: [Color(hex: 0x221D1A), Color(hex: 0x0B0A09)],
                                startPoint: .top, endPoint: .bottom)
             )
         case .customImage:

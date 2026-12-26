@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>Scheme A · 留白</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; }
+  html { scrollbar-width: none; }
+  ::-webkit-scrollbar { display: none; }
+  .screen {
+    position: relative; width: 1440px; height: 900px; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased; font-kerning: normal; color: #2E1B0C;
+  }
+  .layer { position: absolute; inset: 0; }
+  .bg-a {
+    background:
+      radial-gradient(120% 88% at 50% -4%, rgba(255,255,255,.78) 0%, rgba(255,255,255,0) 50%),
+      radial-gradient(95% 72% at 50% 104%, rgba(150,70,14,.42) 0%, rgba(150,70,14,0) 62%),
+      linear-gradient(176deg, #FCF3E6 0%, #F7E2C6 34%, #EFC28D 64%, #E09C58 86%, #C87833 100%);
+  }
+  .grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
+    opacity: .045; mix-blend-mode: multiply;
+  }
+  .vignette-a { background: radial-gradient(125% 105% at 50% 42%, rgba(0,0,0,0) 58%, rgba(92,44,8,.20) 100%); }
+  .status {
+    position: absolute; top: 54px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 9px;
+    padding: 9px 20px 9px 17px; border-radius: 999px;
+    font-size: 12.5px; letter-spacing: .22em; font-weight: 500; color: #6B3F17;
+    background: rgba(255,255,255,.42); border: 1px solid rgba(58,36,18,.10);
+    box-shadow: 0 8px 24px rgba(120,60,10,.12), inset 0 1px 0 rgba(255,255,255,.65);
+    backdrop-filter: blur(14px);
+  }
+  .status .dot { width: 6px; height: 6px; border-radius: 50%; background: #C9741F; box-shadow: 0 0 0 4px rgba(201,116,31,.14); }
+  .status .txt { margin-right: -.22em; }
+  .stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 10px; }
+  .title-a { font-size: 26px; font-weight: 500; letter-spacing: .22em; margin-right: -.22em; color: rgba(46,27,12,.80); margin-bottom: 40px; }
+  .ring-wrap { position: relative; width: 340px; height: 340px; display: flex; align-items: center; justify-content: center; }
+  .ring-wrap svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .time-a { font-size: 134px; font-weight: 200; letter-spacing: -.025em; line-height: 1; color: #2A180A; font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+  .screen-time-a { margin-top: 42px; font-size: 13px; letter-spacing: .12em; color: rgba(58,36,18,.62); }
+  .skip-a {
+    position: absolute; bottom: 66px; left: 50%; transform: translateX(-50%);
+    padding: 12px 36px; border-radius: 999px; border: 1px solid rgba(46,27,12,.26);
+    background: rgba(255,255,255,.20); backdrop-filter: blur(10px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55);
+    font-size: 14px; letter-spacing: .18em; text-indent: .18em; font-weight: 500; color: #2E1B0C;
+  }
+  .brand { position: absolute; left: 56px; bottom: 54px; display: flex; align-items: center; gap: 10px; color: rgba(46,27,12,.52); font-size: 11px; letter-spacing: .30em; font-weight: 600; }
+  .brand span { margin-right: -.30em; }
+  .brand svg { display: block; }
+
+  /* unlock */
+  .scrim-a { background: rgba(44,23,8,.31); }
+  .unlock-a .stage { transform: translateY(-128px) scale(.90); opacity: .62; filter: blur(1.5px); }
+  .unlock-a .status { opacity: .55; }
+  .unlock-a .skip-a, .unlock-a .brand { opacity: .30; }
+  .sheet-a {
+    position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%);
+    width: 688px; padding: 34px 38px 32px; border-radius: 30px;
+    background: rgba(253,248,240,.94); border: 1px solid rgba(255,255,255,.72);
+    box-shadow: 0 40px 100px rgba(46,21,0,.34), 0 4px 14px rgba(46,21,0,.10), inset 0 1px 0 rgba(255,255,255,.85);
+    backdrop-filter: blur(30px) saturate(125%);
+    display: flex; gap: 34px; color: #2E1B0C;
+  }
+  .sheet-left { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .sheet-title { font-size: 19px; font-weight: 600; letter-spacing: .06em; color: #2A180A; }
+  .sheet-sub { font-size: 12px; letter-spacing: .04em; color: rgba(58,36,18,.55); margin-top: 7px; }
+  .eq-a { margin-top: 22px; display: flex; align-items: baseline; gap: 14px; }
+  .eq-a .expr { font-size: 42px; font-weight: 300; letter-spacing: .01em; color: #2A180A; font-variant-numeric: tabular-nums; }
+  .eq-a .eq { font-size: 38px; font-weight: 300; color: rgba(58,36,18,.45); }
+  .answer-a {
+    margin-top: 14px; height: 66px; border-radius: 16px; display: flex; align-items: center; padding: 0 22px;
+    font-size: 36px; font-weight: 450; letter-spacing: .02em; color: #2A180A; font-variant-numeric: tabular-nums;
+    background: rgba(58,36,18,.055); border: 1.5px solid rgba(201,116,31,.85);
+    box-shadow: 0 0 0 4px rgba(201,116,31,.16), inset 0 1px 2px rgba(58,36,18,.06);
+  }
+  .caret-a { display: inline-block; width: 2px; height: 34px; background: #C9741F; margin-left: 3px; border-radius: 1px; }
+  .actions-a { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .primary-a {
+    height: 46px; border-radius: 999px; display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 600; letter-spacing: .06em; color: #FFF9F2;
+    background: linear-gradient(180deg, #DA8531 0%, #BC681B 100%);
+    box-shadow: 0 10px 24px rgba(160,84,12,.32), inset 0 1px 0 rgba(255,255,255,.28);
+  }
+  .secondary-a { height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13.5px; letter-spacing: .04em; color: rgba(58,36,18,.72); }
+  .kbd { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 10.5px; letter-spacing: .02em; padding: 2px 6px; border-radius: 5px; border: 1px solid rgba(58,36,18,.24); background: rgba(58,36,18,.05); color: rgba(58,36,18,.62); }
+  .keypad-a { width: 246px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-content: center; }
+  .key-a {
+    height: 54px; border-radius: 13px; display: flex; align-items: center; justify-content: center;
+    font-size: 19px; font-weight: 400; color: #2E1B0C; background: rgba(58,36,18,.055);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 1px 2px rgba(46,21,0,.05);
+    font-variant-numeric: tabular-nums;
+  }
+  .key-a .lbl { font-size: 12.5px; letter-spacing: .06em; color: rgba(58,36,18,.62); }
+</style>
+</head>
+<body>
+
+<div class="screen lock-a">
+  <div class="layer bg-a"></div>
+  <div class="layer grain"></div>
+  <div class="layer vignette-a"></div>
+  <div class="status"><i class="dot"></i><span class="txt">休息中</span></div>
+  <div class="stage">
+    <div class="title-a">休息一下</div>
+    <div class="ring-wrap">
+      <svg width="340" height="340" viewBox="0 0 340 340">
+        <defs>
+          <linearGradient id="ring-a" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#3A2412"/><stop offset="1" stop-color="#8A5220"/>
+          </linearGradient>
+        </defs>
+        <circle cx="170" cy="170" r="158" fill="none" stroke="rgba(46,27,12,.12)" stroke-width="2.5"/>
+        <circle cx="170" cy="170" r="158" fill="none" stroke="url(#ring-a)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="159 993"/>
+      </svg>
+      <div class="time-a">04:12</div>
+    </div>
+    <div class="screen-time-a">今日使用时长：8h 2m</div>
+  </div>
+  <div class="skip-a">跳过</div>
+  <div class="brand">
+    <svg width="17" height="12" viewBox="0 0 24 16" fill="none"><path d="M1.5 8C4.2 3.8 8 1.8 12 1.8s7.8 2 10.5 6.2C19.8 12.2 16 14.2 12 14.2S4.2 12.2 1.5 8Z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="8" r="2.7" fill="currentColor"/></svg>
+    <span>EYE GUARDIAN</span>
+  </div>
+</div>
+
+<div class="screen unlock-a">
+  <div class="layer bg-a"></div>
+  <div class="layer grain"></div>
+  <div class="layer vignette-a"></div>
+  <div class="layer scrim-a"></div>
+  <div class="status"><i class="dot"></i><span class="txt">休息中</span></div>
+  <div class="stage">
+    <div class="title-a">休息一下</div>
+    <div class="ring-wrap">
+      <svg width="340" height="340" viewBox="0 0 340 340">
+        <defs>
+          <linearGradient id="ring-a2" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#3A2412"/><stop offset="1" stop-color="#8A5220"/>
+          </linearGradient>
+        </defs>
+        <circle cx="170" cy="170" r="158" fill="none" stroke="rgba(46,27,12,.12)" stroke-width="2.5"/>
+        <circle cx="170" cy="170" r="158" fill="none" stroke="url(#ring-a2)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="159 993"/>
+      </svg>
+      <div class="time-a">04:12</div>
+    </div>
+    <div class="screen-time-a">今日使用时长：8h 2m</div>
+  </div>
+  <div class="skip-a">跳过</div>
+  <div class="brand">
+    <svg width="17" height="12" viewBox="0 0 24 16" fill="none"><path d="M1.5 8C4.2 3.8 8 1.8 12 1.8s7.8 2 10.5 6.2C19.8 12.2 16 14.2 12 14.2S4.2 12.2 1.5 8Z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="8" r="2.7" fill="currentColor"/></svg>
+    <span>EYE GUARDIAN</span>
+  </div>
+
+  <div class="sheet-a">
+    <div class="sheet-left">
+      <div class="sheet-title">跳过休息</div>
+      <div class="sheet-sub">回答正确即可提前结束本次休息</div>
+      <div class="eq-a"><span class="expr">12 × 7</span><span class="eq">=</span></div>
+      <div class="answer-a">84<i class="caret-a"></i></div>
+      <div class="actions-a">
+        <div class="primary-a">提交并跳过休息</div>
+        <div class="secondary-a"><span class="kbd">esc</span>取消并继续休息</div>
+      </div>
+    </div>
+    <div class="keypad-a">
+      <div class="key-a">1</div><div class="key-a">2</div><div class="key-a">3</div>
+      <div class="key-a">4</div><div class="key-a">5</div><div class="key-a">6</div>
+      <div class="key-a">7</div><div class="key-a">8</div><div class="key-a">9</div>
+      <div class="key-a"><span class="lbl">清空</span></div><div class="key-a">0</div><div class="key-a">⌫</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

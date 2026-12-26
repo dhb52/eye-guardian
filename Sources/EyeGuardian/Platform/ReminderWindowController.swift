@@ -23,11 +23,14 @@ final class ReminderPanel: NSPanel {
 @MainActor
 final class ReminderWindowController {
     private var panels: [ReminderPanel] = []
+    private var challengePanel: ReminderPanel?
     private weak var previousApp: NSRunningApplication?
     private var activeObserver: NSObjectProtocol?
+    private var skipHandler: (() -> Void)?
 
     func show(session: BreakSessionModel, onSkip: @escaping () -> Void) {
         hide(restoreFocus: false)
+        skipHandler = onSkip
         previousApp = NSWorkspace.shared.frontmostApplication
 
         activeObserver = NotificationCenter.default.addObserver(
@@ -38,29 +41,24 @@ final class ReminderWindowController {
             }
         }
 
-        let escape: () -> Void = { [weak self, weak session] in
-            guard let session else { return }
-            if session.requestSkip() {
-                onSkip()
-            } else if case .challenge = session.stage {
-                self?.activateForInput()
-            }
-        }
-
         if session.style == .miniPopup {
-            presentMini(session: session, onSkip: onSkip, escape: escape)
+            presentMini(session: session)
         } else {
-            presentFullScreen(session: session, onSkip: onSkip, escape: escape)
+            presentFullScreen(session: session, onSkip: onSkip)
         }
         NSApp.activate(ignoringOtherApps: true)
     }
 
     func hide(restoreFocus: Bool = true) {
+        dismissChallengePanel()
         for panel in panels {
+            panel.onEscape = nil
+            panel.contentViewController = nil
             panel.orderOut(nil)
             panel.close()
         }
         panels.removeAll()
+        skipHandler = nil
 
         if let activeObserver {
             NotificationCenter.default.removeObserver(activeObserver)
@@ -76,21 +74,29 @@ final class ReminderWindowController {
     }
 
     func activateForInput() {
-        guard let panel = panels.first else { return }
+        guard let panel = challengePanel ?? panels.first else { return }
         panel.styleMask.remove(.nonactivatingPanel)
         panel.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
     private func bringPanelsForward() {
-        guard let first = panels.first else { return }
         for panel in panels { panel.orderFrontRegardless() }
-        if !first.isKeyWindow { first.makeKey() }
+        challengePanel?.orderFrontRegardless()
+        if let panel = challengePanel ?? panels.first, !panel.isKeyWindow {
+            panel.makeKey()
+        }
     }
 
-    private func presentFullScreen(session: BreakSessionModel,
-                                   onSkip: @escaping () -> Void,
-                                   escape: @escaping () -> Void) {
+    private func presentFullScreen(session: BreakSessionModel, onSkip: @escaping () -> Void) {
+        let escape: () -> Void = { [weak self, weak session] in
+            guard let session else { return }
+            if session.handleEscape() {
+                onSkip()
+            } else if case .challenge = session.stage {
+                self?.activateForInput()
+            }
+        }
         for (index, screen) in NSScreen.screens.enumerated() {
             let panel = ReminderPanel(contentRect: screen.frame,
                                       styleMask: [.borderless],
@@ -117,9 +123,7 @@ final class ReminderWindowController {
         }
     }
 
-    private func presentMini(session: BreakSessionModel,
-                             onSkip: @escaping () -> Void,
-                             escape: @escaping () -> Void) {
+    private func presentMini(session: BreakSessionModel) {
         let size = NSSize(width: 360, height: 230)
         let panel = ReminderPanel(contentRect: NSRect(origin: .zero, size: size),
                                   styleMask: [.borderless, .nonactivatingPanel],
@@ -134,9 +138,17 @@ final class ReminderWindowController {
         panel.isOpaque = false
         panel.hasShadow = true
         panel.isReleasedWhenClosed = false
-        panel.onEscape = escape
+        panel.onEscape = { [weak self, weak session] in
+            guard let session else { return }
+            if case .idle = session.stage {
+                self?.requestMiniSkip(session: session)
+            }
+        }
         panel.contentViewController = NSHostingController(
-            rootView: MiniReminderView(session: session, onSkip: onSkip)
+            rootView: MiniReminderView(session: session) { [weak self, weak session] in
+                guard let session else { return }
+                self?.requestMiniSkip(session: session)
+            }
         )
         panel.setContentSize(size)
 
@@ -146,5 +158,63 @@ final class ReminderWindowController {
         }
         panel.orderFrontRegardless()
         panels.append(panel)
+    }
+
+    private func requestMiniSkip(session: BreakSessionModel) {
+        if session.requestSkip() {
+            skipHandler?()
+        } else if case .challenge = session.stage {
+            presentCompactChallenge(session: session)
+        }
+    }
+
+    private func presentCompactChallenge(session: BreakSessionModel) {
+        guard challengePanel == nil else { return }
+        let size = NSSize(width: 508, height: 628)
+        let panel = ReminderPanel(contentRect: NSRect(origin: .zero, size: size),
+                                  styleMask: [.borderless],
+                                  backing: .buffered,
+                                  defer: false)
+        panel.level = .screenSaver
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary,
+                                    .fullScreenAuxiliary, .ignoresCycle]
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.isReleasedWhenClosed = false
+        panel.hidesOnDeactivate = false
+
+        let cancel: () -> Void = { [weak self, weak session] in
+            guard let session else { return }
+            session.cancelChallenge()
+            self?.dismissChallengePanel()
+        }
+        panel.onEscape = cancel
+        panel.contentViewController = NSHostingController(
+            rootView: CompactChallengePanel(
+                session: session,
+                onSkip: { [weak self] in self?.skipHandler?() },
+                onCancel: cancel
+            )
+        )
+        panel.setContentSize(size)
+
+        if let visible = NSScreen.main?.visibleFrame {
+            panel.setFrameOrigin(NSPoint(x: visible.midX - size.width / 2,
+                                         y: visible.midY - size.height / 2))
+        }
+        panel.orderFrontRegardless()
+        NSApp.activate(ignoringOtherApps: true)
+        panel.makeKey()
+        challengePanel = panel
+    }
+
+    private func dismissChallengePanel() {
+        guard let panel = challengePanel else { return }
+        challengePanel = nil
+        panel.onEscape = nil
+        panel.contentViewController = nil
+        panel.orderOut(nil)
+        panel.close()
     }
 }

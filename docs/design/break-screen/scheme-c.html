@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>Scheme C · 呼吸光环（疲劳黄昏）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; }
+  html { scrollbar-width: none; }
+  ::-webkit-scrollbar { display: none; }
+  .screen {
+    position: relative; width: 1440px; height: 900px; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased; font-kerning: normal; color: #F7F1EA;
+  }
+  .layer { position: absolute; inset: 0; }
+  .bg-c {
+    background:
+      radial-gradient(58% 52% at 50% 47%, rgba(255,178,96,.26) 0%, rgba(255,166,78,.08) 44%, rgba(255,166,78,0) 72%),
+      radial-gradient(115% 85% at 50% 112%, rgba(240,147,43,.38) 0%, rgba(240,147,43,0) 62%),
+      linear-gradient(165deg, #2E1A0D 0%, #4E2A11 32%, #7B4014 56%, #A8540B 78%, #8A4612 100%);
+  }
+  .grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
+    opacity: .05; mix-blend-mode: overlay;
+  }
+  .vignette-c { background: radial-gradient(120% 100% at 50% 44%, rgba(0,0,0,0) 48%, rgba(20,8,0,.42) 100%); }
+  .halo-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .halo { position: absolute; border-radius: 50%; }
+  .halo-outer { width: 760px; height: 760px; background: radial-gradient(circle, rgba(255,186,104,.22) 0%, rgba(255,170,84,.07) 42%, rgba(255,170,84,0) 70%); filter: blur(18px); }
+  .halo-inner { width: 380px; height: 380px; background: radial-gradient(circle, rgba(255,204,140,.34) 0%, rgba(255,178,96,.12) 48%, rgba(255,178,96,0) 72%); filter: blur(10px); }
+
+  .chip-c {
+    position: absolute; top: 56px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 22px 9px 19px; border-radius: 999px;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.10);
+    font-size: 12.5px; font-weight: 500; letter-spacing: .26em; color: rgba(250,244,237,.86);
+  }
+  .chip-c .dot { width: 6px; height: 6px; border-radius: 50%; background: #FFC46B; box-shadow: 0 0 12px rgba(255,196,107,.9), 0 0 0 4px rgba(255,196,107,.12); }
+  .chip-c .txt { margin-right: -.26em; }
+
+  .stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .title-c { font-size: 24px; font-weight: 400; letter-spacing: .32em; margin-right: -.32em; color: rgba(250,244,237,.92); margin-bottom: 38px; }
+  .ring-c { position: relative; width: 300px; height: 300px; display: flex; align-items: center; justify-content: center; }
+  .ring-c svg { position: absolute; inset: 0; transform: rotate(-90deg); filter: drop-shadow(0 0 10px rgba(255,170,84,.55)); }
+  .time-c { font-size: 80px; font-weight: 300; letter-spacing: .005em; line-height: 1; color: #FFF9F3; font-variant-numeric: tabular-nums; }
+  .screen-time-c { margin-top: 38px; font-size: 13px; letter-spacing: .16em; color: rgba(250,244,237,.68); }
+  .skip-c {
+    position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%);
+    padding: 11px 34px; border-radius: 999px;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.22);
+    font-size: 13.5px; letter-spacing: .22em; text-indent: .22em; color: rgba(250,244,237,.82);
+  }
+  .brand-c { position: absolute; left: 56px; bottom: 54px; display: flex; align-items: center; gap: 10px; color: rgba(250,244,237,.48); font-size: 11px; letter-spacing: .30em; font-weight: 600; }
+  .brand-c span { margin-right: -.30em; }
+  .brand-c svg { display: block; }
+
+  /* unlock */
+  .scrim-c { background: rgba(18,9,3,.52); }
+  .unlock-c .halo-wrap { opacity: .38; transform: scale(.96); }
+  .unlock-c .stage { transform: translateY(-90px) scale(.92); opacity: .30; }
+  .unlock-c .chip-c { opacity: .35; }
+  .unlock-c .skip-c, .unlock-c .brand-c { opacity: .22; }
+  .modal-c {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    width: 560px; padding: 34px 40px 30px; border-radius: 30px;
+    background: linear-gradient(168deg, rgba(56,33,16,.95) 0%, rgba(30,19,11,.97) 100%);
+    border: 1px solid rgba(255,208,150,.16);
+    box-shadow: 0 54px 130px rgba(0,0,0,.68), inset 0 1px 0 rgba(255,255,255,.11);
+    backdrop-filter: blur(34px);
+    display: flex; flex-direction: column; align-items: center; color: #F7F1EA;
+  }
+  .modal-icon-c { width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; color: rgba(255,205,140,.92); }
+  .modal-title-c { margin-top: 13px; font-size: 18px; font-weight: 500; letter-spacing: .20em; margin-right: -.20em; color: rgba(250,244,237,.94); }
+  .modal-sub-c { margin-top: 7px; font-size: 12px; letter-spacing: .06em; color: rgba(250,244,237,.46); }
+  .eq-c { margin-top: 24px; font-size: 44px; font-weight: 300; letter-spacing: .01em; color: rgba(250,244,237,.95); font-variant-numeric: tabular-nums; }
+  .answer-c {
+    margin-top: 16px; width: 100%; height: 62px; border-radius: 18px;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    font-size: 32px; font-weight: 500; color: #FDF8F2; font-variant-numeric: tabular-nums;
+    background: rgba(255,255,255,.05); border: 1.5px solid rgba(255,170,84,.62);
+    box-shadow: 0 0 0 4px rgba(255,160,64,.14), inset 0 1px 0 rgba(255,255,255,.07);
+  }
+  .caret-c { display: inline-block; width: 2px; height: 30px; background: #FFB55E; border-radius: 1px; }
+  .keypad-c { margin-top: 18px; width: 336px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .key-c {
+    height: 46px; border-radius: 13px; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: rgba(250,244,237,.90);
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+    font-variant-numeric: tabular-nums;
+  }
+  .key-c .lbl { font-size: 12.5px; letter-spacing: .08em; color: rgba(250,244,237,.52); }
+  .actions-c { margin-top: 20px; width: 100%; display: flex; gap: 12px; }
+  .btn-ghost-c { flex: 1; height: 44px; border-radius: 14px; border: 1px solid rgba(255,255,255,.14); display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 13.5px; letter-spacing: .04em; color: rgba(250,244,237,.78); }
+  .btn-primary-c { flex: 1; height: 44px; border-radius: 14px; background: linear-gradient(180deg, #FFB55F 0%, #EE8B2D 100%); color: #2A1607; font-size: 14.5px; font-weight: 600; letter-spacing: .04em; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 30px rgba(238,139,45,.30), inset 0 1px 0 rgba(255,255,255,.42); }
+  .kbd-c { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 10.5px; padding: 2px 6px; border-radius: 5px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.05); color: rgba(255,255,255,.58); }
+</style>
+</head>
+<body>
+
+<div class="screen lock-c">
+  <div class="layer bg-c"></div>
+  <div class="halo-wrap"><div class="halo halo-outer"></div><div class="halo halo-inner"></div></div>
+  <div class="layer grain"></div>
+  <div class="layer vignette-c"></div>
+  <div class="chip-c"><i class="dot"></i><span class="txt">休息中</span></div>
+  <div class="stage">
+    <div class="title-c">休息一下</div>
+    <div class="ring-c">
+      <svg width="300" height="300" viewBox="0 0 300 300">
+        <defs>
+          <linearGradient id="ring-c" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FFE0B6"/><stop offset="1" stop-color="#FF9E45"/>
+          </linearGradient>
+        </defs>
+        <circle cx="150" cy="150" r="140" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="3"/>
+        <circle cx="150" cy="150" r="140" fill="none" stroke="url(#ring-c)" stroke-width="3" stroke-linecap="round" stroke-dasharray="141 880"/>
+      </svg>
+      <div class="time-c">04:12</div>
+    </div>
+    <div class="screen-time-c">今日使用时长：8h 2m</div>
+  </div>
+  <div class="skip-c">跳过</div>
+  <div class="brand-c">
+    <svg width="17" height="12" viewBox="0 0 24 16" fill="none"><path d="M1.5 8C4.2 3.8 8 1.8 12 1.8s7.8 2 10.5 6.2C19.8 12.2 16 14.2 12 14.2S4.2 12.2 1.5 8Z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="8" r="2.7" fill="currentColor"/></svg>
+    <span>EYE GUARDIAN</span>
+  </div>
+</div>
+
+<div class="screen unlock-c">
+  <div class="layer bg-c"></div>
+  <div class="halo-wrap"><div class="halo halo-outer"></div><div class="halo halo-inner"></div></div>
+  <div class="layer grain"></div>
+  <div class="layer vignette-c"></div>
+  <div class="layer scrim-c"></div>
+  <div class="chip-c"><i class="dot"></i><span class="txt">休息中</span></div>
+  <div class="stage">
+    <div class="title-c">休息一下</div>
+    <div class="ring-c">
+      <svg width="300" height="300" viewBox="0 0 300 300">
+        <defs>
+          <linearGradient id="ring-c2" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FFE0B6"/><stop offset="1" stop-color="#FF9E45"/>
+          </linearGradient>
+        </defs>
+        <circle cx="150" cy="150" r="140" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="3"/>
+        <circle cx="150" cy="150" r="140" fill="none" stroke="url(#ring-c2)" stroke-width="3" stroke-linecap="round" stroke-dasharray="141 880"/>
+      </svg>
+      <div class="time-c">04:12</div>
+    </div>
+    <div class="screen-time-c">今日使用时长：8h 2m</div>
+  </div>
+  <div class="skip-c">跳过</div>
+  <div class="brand-c">
+    <svg width="17" height="12" viewBox="0 0 24 16" fill="none"><path d="M1.5 8C4.2 3.8 8 1.8 12 1.8s7.8 2 10.5 6.2C19.8 12.2 16 14.2 12 14.2S4.2 12.2 1.5 8Z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="8" r="2.7" fill="currentColor"/></svg>
+    <span>EYE GUARDIAN</span>
+  </div>
+
+  <div class="modal-c">
+    <div class="modal-icon-c">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10.5" width="15" height="10" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </div>
+    <div class="modal-title-c">跳过休息</div>
+    <div class="modal-sub-c">回答正确即可提前结束本次休息</div>
+    <div class="eq-c">12 × 7 = ?</div>
+    <div class="answer-c">84<i class="caret-c"></i></div>
+    <div class="keypad-c">
+      <div class="key-c">1</div><div class="key-c">2</div><div class="key-c">3</div>
+      <div class="key-c">4</div><div class="key-c">5</div><div class="key-c">6</div>
+      <div class="key-c">7</div><div class="key-c">8</div><div class="key-c">9</div>
+      <div class="key-c"><span class="lbl">清空</span></div><div class="key-c">0</div><div class="key-c">⌫</div>
+    </div>
+    <div class="actions-c">
+      <div class="btn-ghost-c"><span class="kbd-c">esc</span>取消并继续休息</div>
+      <div class="btn-primary-c">提交并跳过休息</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
