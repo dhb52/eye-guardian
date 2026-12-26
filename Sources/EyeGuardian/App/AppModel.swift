@@ -154,6 +154,9 @@ final class AppModel: ObservableObject {
             options: [.userInitiatedAllowingIdleSystemSleep],
             reason: "Fatigue monitoring"
         )
+        systemState.onChange = { [weak self] in
+            self?.applyActivationPolicy(force: true)
+        }
         systemState.start()
         appearanceObservation = NSApplication.shared.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
             Task { @MainActor in
@@ -174,6 +177,7 @@ final class AppModel: ObservableObject {
             object: nil, queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
+                self?.applyActivationPolicy(force: true)
                 self?.systemState.refreshLockState()
                 self?.permissionGuide.hide()
                 self?.refreshPermissions()
@@ -387,11 +391,12 @@ final class AppModel: ObservableObject {
         updateService.setAutoCheckEnabled(settings.autoCheckUpdates)
     }
 
-    private func applyActivationPolicy() {
+    func applyActivationPolicy(force: Bool = false) {
         let policy: NSApplication.ActivationPolicy = settings.showDockIcon ? .regular : .accessory
-        guard NSApp.activationPolicy() != policy else { return }
+        let current = NSApp.activationPolicy()
+        guard force || current != policy else { return }
         NSApp.setActivationPolicy(policy)
-        if policy == .regular {
+        if policy == .regular, current != .regular {
             NSApp.activate(ignoringOtherApps: true)
         }
     }

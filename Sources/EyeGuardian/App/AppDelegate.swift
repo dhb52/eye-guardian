@@ -27,8 +27,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         model.start()
-        model.showMainWindow()
-        NSApp.activate(ignoringOtherApps: true)
+        if model.settings.showDockIcon {
+            model.showMainWindow()
+            NSApp.activate(ignoringOtherApps: true)
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -46,7 +48,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        AppModel.shared.showMainWindow()
+        let model = AppModel.shared
+        model.applyActivationPolicy(force: true)
+        model.showMainWindow()
         return true
     }
 

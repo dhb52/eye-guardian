@@ -50,7 +50,7 @@ The Rules page sets work, break and repeat intervals by time window. Time outsid
 
 ### Status icon and shortcuts
 
-The menu bar or Dock icon shows a fatigue progress ring. The ring style can be solid or dotted, grayscale or color, in three thicknesses, and the icon size can be set from 18 to 26 pt. The icon can show the fatigue percentage, today's screen time and today's reminder count; a pause mark appears while reminders are paused.
+The menu bar or Dock icon shows a fatigue progress ring. The ring style can be solid or dotted, grayscale or color, in three thicknesses, and the icon size can be set from 18 to 26 pt. The icon can show the fatigue percentage, today's screen time and today's reminder count; a pause mark appears while reminders are paused. With Menu Bar placement, the app starts in the menu bar with no main window and no Dock icon, and stays that way after screen lock and unlock.
 
 Left-click the menu bar icon to open the pause menu for 30 minutes, 1 hour, 2 hours, 6 hours or until tomorrow; right-click to open the full menu. The ⌃⌥⌘B shortcut starts a break from any app.
 
