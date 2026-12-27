@@ -77,6 +77,7 @@ final class AppModel: ObservableObject {
     private(set) var breakSession: BreakSessionModel?
 
     private var engine = FatigueEngine()
+    private var awayInterval = AwayIntervalTracker()
     private var timer: Timer?
     private var lastTick = Date()
     private var lastSampleAt = Date()
@@ -155,9 +156,11 @@ final class AppModel: ObservableObject {
             reason: "Fatigue monitoring"
         )
         systemState.onChange = { [weak self] in
+            self?.reconcileAwayState()
             self?.applyActivationPolicy(force: true)
         }
         systemState.start()
+        reconcileAwayState()
         appearanceObservation = NSApplication.shared.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
             Task { @MainActor in
                 self?.updateDockIcon(force: true)
@@ -177,8 +180,9 @@ final class AppModel: ObservableObject {
             object: nil, queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
-                self?.applyActivationPolicy(force: true)
                 self?.systemState.refreshLockState()
+                self?.reconcileAwayState()
+                self?.applyActivationPolicy(force: true)
                 self?.permissionGuide.hide()
                 self?.refreshPermissions()
             }
@@ -262,6 +266,7 @@ final class AppModel: ObservableObject {
 
         let locked = systemState.isLocked
         let asleep = systemState.isAsleep
+        reconcileAwayState(now: now, restMinutes: timing.restMinutes)
         let inBreak = breakSession != nil
         let screenCoverage = settings.videoPauseEnabled && settings.usageMode == .smart && !locked && !asleep
             ? FullScreenDetector.classifyFrontmost()
@@ -292,7 +297,8 @@ final class AppModel: ObservableObject {
                         resting: resting,
                         paused: snoozed,
                         workMinutes: timing.workMinutes,
-                        restMinutes: timing.restMinutes)
+                        restMinutes: timing.restMinutes,
+                        away: awayInterval.isAway)
         }
 
         if abs(engine.fatigue - fatigue) > 0.0001 {
@@ -325,6 +331,7 @@ final class AppModel: ObservableObject {
             store.insertSample(at: now, fatigue: engine.percent, isUsing: screenActive)
             lastSampleAt = now
             systemState.refreshLockState()
+            reconcileAwayState(now: now, restMinutes: timing.restMinutes)
             refreshTodayStats()
         }
 
@@ -357,6 +364,36 @@ final class AppModel: ObservableObject {
         todayReminderCount = stats.reminderCount
         todayScreenSeconds = Double(stats.screenMinutes * 60)
         todayFatigueSamples = store.todayFatigueSamples(now: now)
+    }
+
+    @discardableResult
+    private func reconcileAwayState(now: Date = Date(), restMinutes: Int? = nil) -> AwayIntervalTransition {
+        let transition = awayInterval.update(
+            now: now,
+            locked: systemState.isLocked,
+            asleep: systemState.isAsleep
+        )
+        guard case .ended(let elapsedSeconds) = transition else { return transition }
+        engine.applyAway(elapsedSeconds: elapsedSeconds,
+                         restMinutes: restMinutes ?? effectiveRestMinutes(now: now))
+        if abs(engine.fatigue - fatigue) > 0.0001 {
+            fatigue = engine.fatigue
+        }
+        store.insertSample(at: now, fatigue: engine.percent, isUsing: false)
+        lastSampleAt = now
+        refreshTodayStats()
+        return transition
+    }
+
+    private func effectiveRestMinutes(now: Date) -> Int {
+        let effective = settings.effective()
+        return RuleResolver.effective(
+            now: now,
+            rules: settings.rules,
+            fallbackWork: effective.workMinutes,
+            fallbackRest: effective.restMinutes,
+            fallbackRepeat: effective.notificationIntervalMinutes
+        ).restMinutes
     }
 
     // MARK: - Settings

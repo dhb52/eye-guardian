@@ -10,8 +10,9 @@ struct FatigueEngine: Equatable {
                        resting: Bool,
                        paused: Bool = false,
                        workMinutes: Int,
-                       restMinutes: Int) {
-        guard deltaSeconds > 0 else { return }
+                       restMinutes: Int,
+                       away: Bool = false) {
+        guard deltaSeconds > 0, !away else { return }
         if resting {
             fatigue = max(0, fatigue - deltaSeconds * Self.recoveryPerSecond(restMinutes))
         } else if screenActive && !paused {
@@ -23,6 +24,10 @@ struct FatigueEngine: Equatable {
     mutating func applyRest(minutes: Double, restMinutes: Int) {
         guard minutes > 0 else { return }
         fatigue = max(0, fatigue - minutes * Self.recoveryPerMinute(restMinutes))
+    }
+
+    mutating func applyAway(elapsedSeconds: TimeInterval, restMinutes: Int) {
+        applyRest(minutes: max(0, elapsedSeconds) / 60.0, restMinutes: restMinutes)
     }
 
     mutating func reset() {
