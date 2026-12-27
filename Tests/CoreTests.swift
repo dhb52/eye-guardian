@@ -288,16 +288,18 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
         detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: false, screenCoverage: .none,
         lastMouse: nil, lastKeyboard: nil, lastScreen: nil, lastActivityAt: nil)
-    check("Video Pause keeps counting without input",
-          videoPause.screenActive && !videoPause.resting)
+    check("Video Pause outside full screen rests normally when idle",
+          !videoPause.videoPaused && !videoPause.screenActive && videoPause.resting
+          && !videoPause.remindersPaused)
 
     let holding = UsageResolver.resolve(
         now: now, videoPauseEnabled: true, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: false, screenCoverage: .nativeFullscreen,
         lastMouse: nil, lastKeyboard: nil, lastScreen: nil, lastActivityAt: nil)
-    check("native full-screen app with idle input holds fatigue",
-          !holding.screenActive && !holding.resting)
+    check("native full-screen app with idle input pauses fatigue",
+          holding.videoPaused && !holding.using && !holding.resting
+          && !holding.screenActive)
     check("native full-screen app with idle input pauses reminders", holding.remindersPaused)
 
     let nativeWorking = UsageResolver.resolve(
@@ -305,9 +307,10 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
         detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: false, screenCoverage: .nativeFullscreen,
         lastMouse: now.addingTimeInterval(-5), lastKeyboard: nil, lastScreen: nil,
-        lastActivityAt: nil)
+        lastActivityAt: now.addingTimeInterval(-5))
     check("native full-screen app with recent input keeps counting",
-          nativeWorking.screenActive && !nativeWorking.remindersPaused)
+          nativeWorking.screenActive && !nativeWorking.remindersPaused
+          && !nativeWorking.videoPaused)
 
     let dumbFullscreen = UsageResolver.resolve(
         now: now, videoPauseEnabled: true, usageMode: .dumb,
@@ -323,54 +326,59 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
         detectMouse: true, detectKeyboard: true, detectScreenChanges: true,
         locked: false, asleep: false, inBreak: false, screenCoverage: .coversScreen,
         lastMouse: now.addingTimeInterval(-90), lastKeyboard: nil,
-        lastScreen: now.addingTimeInterval(-10), lastActivityAt: nil)
-    check("a maximized player with idle hands and a changing picture holds",
-          !maximizedWatching.screenActive && maximizedWatching.remindersPaused)
+        lastScreen: now.addingTimeInterval(-10), lastActivityAt: now.addingTimeInterval(-10))
+    check("a maximized player with idle hands and a changing picture pauses",
+          maximizedWatching.videoPaused && !maximizedWatching.using
+          && !maximizedWatching.resting && !maximizedWatching.screenActive
+          && maximizedWatching.remindersPaused)
 
     let maximizedWorking = UsageResolver.resolve(
         now: now, videoPauseEnabled: true, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: true,
         locked: false, asleep: false, inBreak: false, screenCoverage: .coversScreen,
         lastMouse: now.addingTimeInterval(-5), lastKeyboard: nil,
-        lastScreen: now.addingTimeInterval(-10), lastActivityAt: nil)
+        lastScreen: now.addingTimeInterval(-10), lastActivityAt: now.addingTimeInterval(-5))
     check("a maximized window with recent input keeps counting",
-          maximizedWorking.screenActive && !maximizedWorking.remindersPaused)
+          maximizedWorking.screenActive && !maximizedWorking.remindersPaused
+          && !maximizedWorking.videoPaused)
 
     let maximizedStatic = UsageResolver.resolve(
         now: now, videoPauseEnabled: true, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: true,
         locked: false, asleep: false, inBreak: false, screenCoverage: .coversScreen,
-        lastMouse: now.addingTimeInterval(-90), lastKeyboard: nil,
-        lastScreen: now.addingTimeInterval(-60), lastActivityAt: nil)
-    check("a maximized window with a still picture keeps counting",
-          maximizedStatic.screenActive && !maximizedStatic.remindersPaused)
+        lastMouse: now.addingTimeInterval(-120), lastKeyboard: nil,
+        lastScreen: now.addingTimeInterval(-120), lastActivityAt: now.addingTimeInterval(-120))
+    check("a maximized window with a stale picture rests normally",
+          !maximizedStatic.videoPaused && !maximizedStatic.screenActive
+          && maximizedStatic.resting && !maximizedStatic.remindersPaused)
 
     let maximizedNoScreenSignal = UsageResolver.resolve(
         now: now, videoPauseEnabled: true, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: false, screenCoverage: .coversScreen,
-        lastMouse: now.addingTimeInterval(-90), lastKeyboard: nil,
-        lastScreen: nil, lastActivityAt: nil)
-    check("a maximized window without screen-change signal keeps counting",
-          maximizedNoScreenSignal.screenActive && !maximizedNoScreenSignal.remindersPaused)
+        lastMouse: now.addingTimeInterval(-120), lastKeyboard: nil,
+        lastScreen: nil, lastActivityAt: now.addingTimeInterval(-120))
+    check("a maximized window without screen-change signal rests normally",
+          !maximizedNoScreenSignal.videoPaused && !maximizedNoScreenSignal.screenActive
+          && maximizedNoScreenSignal.resting && !maximizedNoScreenSignal.remindersPaused)
 
     let lockedDuringPlayback = UsageResolver.resolve(
         now: now, videoPauseEnabled: true, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
         locked: true, asleep: false, inBreak: false, screenCoverage: .nativeFullscreen,
         lastMouse: nil, lastKeyboard: nil, lastScreen: nil, lastActivityAt: nil)
-    check("locked playback rests instead of holding",
+    check("locked playback rests instead of pausing",
           lockedDuringPlayback.resting && !lockedDuringPlayback.screenActive
-          && !lockedDuringPlayback.remindersPaused)
+          && !lockedDuringPlayback.videoPaused && !lockedDuringPlayback.remindersPaused)
 
     let breakDuringPlayback = UsageResolver.resolve(
         now: now, videoPauseEnabled: true, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: true, screenCoverage: .nativeFullscreen,
         lastMouse: nil, lastKeyboard: nil, lastScreen: nil, lastActivityAt: nil)
-    check("a break overrides the full-screen hold",
+    check("a break overrides the full-screen pause",
           breakDuringPlayback.resting && !breakDuringPlayback.screenActive
-          && !breakDuringPlayback.remindersPaused)
+          && !breakDuringPlayback.videoPaused && !breakDuringPlayback.remindersPaused)
 
     let smartIdle = UsageResolver.resolve(
         now: now, videoPauseEnabled: false, usageMode: .smart,
@@ -378,16 +386,17 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
         locked: false, asleep: false, inBreak: false, screenCoverage: .none,
         lastMouse: now.addingTimeInterval(-120), lastKeyboard: nil, lastScreen: nil,
         lastActivityAt: now.addingTimeInterval(-120))
-    check("smart idle stays resting", smartIdle.resting && !smartIdle.screenActive)
+    check("smart idle stays resting",
+          smartIdle.resting && !smartIdle.screenActive && !smartIdle.videoPaused)
 
     let smartFullscreen = UsageResolver.resolve(
         now: now, videoPauseEnabled: false, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: false, screenCoverage: .nativeFullscreen,
         lastMouse: now, lastKeyboard: nil, lastScreen: nil, lastActivityAt: now)
-    check("hold applies only when Video Pause is enabled",
+    check("disabled Video Pause keeps normal activity counting",
           smartFullscreen.screenActive && !smartFullscreen.resting
-          && !smartFullscreen.remindersPaused)
+          && !smartFullscreen.videoPaused && !smartFullscreen.remindersPaused)
 
     let allDetectorsOff = UsageResolver.resolve(
         now: now, videoPauseEnabled: false, usageMode: .smart,

@@ -13,6 +13,12 @@ enum IconArtwork {
         case white
     }
 
+    enum PauseIndicator: Equatable, Hashable {
+        case none
+        case snooze
+        case video
+    }
+
     struct Look {
         var fatigue: CGFloat
         var compact: Bool = false
@@ -22,7 +28,7 @@ enum IconArtwork {
         var dark: Bool = true
         var surface: Surface = .appIcon
         var plate: PlateStyle = .automatic
-        var paused: Bool = false
+        var pauseIndicator: PauseIndicator = .none
     }
 
     private struct Tone {
@@ -156,9 +162,7 @@ enum IconArtwork {
         let fatigue = min(max(look.fatigue, 0), 1)
         if look.surface == .menuBar {
             drawMenuBarGlyph(fatigue: fatigue, look: look)
-            if look.paused {
-                drawPauseBadge(look: look, tint: nil)
-            }
+            drawPauseIndicator(look: look, tint: nil)
             return
         }
         let tint = look.plate == .white ? whiteTone() : tone(dark: look.dark)
@@ -196,8 +200,21 @@ enum IconArtwork {
         }
         context.restoreGraphicsState()
 
-        if look.paused {
+        drawPauseIndicator(look: look, tint: tint)
+    }
+
+    private static func drawPauseIndicator(
+        look: Look,
+        tint: (plateTop: NSColor, plateBottom: NSColor,
+               ink: NSColor, pupil: NSColor, rim: NSColor)?
+    ) {
+        switch look.pauseIndicator {
+        case .none:
+            break
+        case .snooze:
             drawPauseBadge(look: look, tint: tint)
+        case .video:
+            drawVideoPauseBadge(look: look, tint: tint)
         }
     }
 
@@ -240,6 +257,57 @@ enum IconArtwork {
         for x in [left, chip.midX + gap / 2] {
             NSBezierPath(roundedRect: NSRect(x: x, y: chip.minY + padding,
                                              width: barWidth, height: height),
+                         xRadius: barWidth / 2, yRadius: barWidth / 2).fill()
+        }
+    }
+
+    /// A framed screen with pause bars, distinct from the bare snooze ⏸ chips.
+    /// The knockout chip clears whatever sits underneath; the ink frame and bars
+    /// then mark a paused video rather than a paused reminder schedule.
+    private static func drawVideoPauseBadge(
+        look: Look,
+        tint: (plateTop: NSColor, plateBottom: NSColor,
+               ink: NSColor, pupil: NSColor, rim: NSColor)?
+    ) {
+        let screenHeight = pauseGlyphHeight * 0.95
+        let screenWidth = screenHeight * 1.15
+        let padding = screenHeight * 0.10
+        let insetY = look.surface == .appIcon ? plateInset + 55 : canvas * 0.07
+        let insetX = look.surface == .appIcon ? insetY : canvas * 0.095
+        let chip = NSRect(x: canvas - insetX - screenWidth - padding * 2,
+                          y: insetY,
+                          width: screenWidth + padding * 2,
+                          height: screenHeight + padding * 2)
+        let chipPath = NSBezierPath(roundedRect: chip,
+                                    xRadius: padding * 1.2, yRadius: padding * 1.2)
+
+        if let tint {
+            tint.pupil.setFill()
+            chipPath.fill()
+        } else {
+            guard let context = NSGraphicsContext.current else { return }
+            context.saveGraphicsState()
+            context.compositingOperation = .clear
+            chipPath.fill()
+            context.restoreGraphicsState()
+        }
+
+        let ink = tint?.ink ?? (look.dark ? NSColor.white : NSColor.black)
+        let screen = chip.insetBy(dx: padding, dy: padding)
+        let frame = NSBezierPath(roundedRect: screen,
+                                 xRadius: padding * 0.9, yRadius: padding * 0.9)
+        frame.lineWidth = max(4, screenHeight * 0.06)
+        ink.setStroke()
+        frame.stroke()
+
+        let barHeight = screen.height * 0.50
+        let barWidth = screen.height * 0.15
+        let gap = screen.height * 0.13
+        ink.setFill()
+        let left = screen.midX - gap / 2 - barWidth
+        for x in [left, screen.midX + gap / 2] {
+            NSBezierPath(roundedRect: NSRect(x: x, y: screen.midY - barHeight / 2,
+                                             width: barWidth, height: barHeight),
                          xRadius: barWidth / 2, yRadius: barWidth / 2).fill()
         }
     }

@@ -9,7 +9,7 @@ enum StatusBarIconRenderer {
         let thickness: RingThickness
         let dark: Bool
         let template: Bool
-        let paused: Bool
+        let pauseIndicator: IconArtwork.PauseIndicator
     }
 
     private static var cache: [Key: NSImage] = [:]
@@ -21,11 +21,11 @@ enum StatusBarIconRenderer {
     static func image(fatigue: Int, points: Int, style: RingStyle,
                       palette: RingPalette, thickness: RingThickness,
                       dark: Bool, template: Bool = true,
-                      paused: Bool = false) -> NSImage {
+                      pauseIndicator: IconArtwork.PauseIndicator = .none) -> NSImage {
         let percent = min(max(fatigue, 0), 100)
         let key = Key(percent: percent, points: points, style: style,
                       palette: palette, thickness: thickness, dark: dark,
-                      template: template, paused: paused)
+                      template: template, pauseIndicator: pauseIndicator)
         if let cached = cache[key] {
             return cached
         }
@@ -48,7 +48,7 @@ enum StatusBarIconRenderer {
             thickness: key.thickness,
             dark: key.dark,
             surface: .menuBar,
-            paused: key.paused
+            pauseIndicator: key.pauseIndicator
         )
         let image = IconArtwork.image(points: side, scale: 2, look: look)
         image.isTemplate = key.template && key.palette == .monochrome

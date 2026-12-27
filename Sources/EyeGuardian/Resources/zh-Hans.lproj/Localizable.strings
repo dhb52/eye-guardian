@@ -7,6 +7,7 @@
 "StartBreakNow" = "立即休息";
 "StateUsing" = "正在使用电脑";
 "StateResting" = "休息中";
+"StateVideoPaused" = "正在全屏播放，计时已暂停";
 "PausedUntil" = "已暂停至 %@";
 "ResumeReminders" = "恢复提醒";
 "PauseNotification" = "暂停提醒";
