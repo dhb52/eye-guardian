@@ -17,7 +17,7 @@ enum UsageResolver {
     static let screenChangeWindow: TimeInterval = 30
 
     static func resolve(now: Date,
-                        movieMode: Bool,
+                        videoPauseEnabled: Bool,
                         usageMode: UsageMode,
                         detectMouse: Bool,
                         detectKeyboard: Bool,
@@ -30,11 +30,11 @@ enum UsageResolver {
                         lastKeyboard: Date?,
                         lastScreen: Date?,
                         lastActivityAt: Date?) -> UsageDecision {
-        let smart = usageMode == .smart && !movieMode
+        let smart = usageMode == .smart && !videoPauseEnabled
         let anyDetector = detectMouse || detectKeyboard || detectScreenChanges
 
         let using: Bool
-        if movieMode || usageMode == .dumb || !anyDetector {
+        if videoPauseEnabled || usageMode == .dumb || !anyDetector {
             using = !locked && !asleep
         } else {
             let activityWindow: TimeInterval = 60
@@ -56,10 +56,10 @@ enum UsageResolver {
             smartMode: smart
         )
 
-        // Full-screen apps in movie mode freeze the clock once the user stops
-        // using input: neither work nor rest, and reminders stay quiet. A
-        // maximized player window also needs a changing picture. Locking or
-        // sleeping still counts as rest.
+        // With Video Pause enabled, full-screen apps freeze the clock once the
+        // user stops using input: neither work nor rest, and reminders stay
+        // quiet. A maximized player window also needs a changing picture.
+        // Locking or sleeping still counts as rest.
         let inputIdle: Bool = {
             let lastInput = [lastMouse, lastKeyboard].compactMap { $0 }.max()
             guard let lastInput else { return true }
@@ -72,7 +72,7 @@ enum UsageResolver {
         let watching = inputIdle
             && (screenCoverage == .nativeFullscreen
                 || (screenCoverage == .coversScreen && videoPlaying))
-        let holding = movieMode && usageMode == .smart && watching
+        let holding = videoPauseEnabled && usageMode == .smart && watching
             && !locked && !asleep && !inBreak
         let screenActive = !inBreak && using && !locked && !asleep && !holding
         return UsageDecision(

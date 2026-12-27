@@ -362,9 +362,9 @@ struct SettingsView: View {
                                        isOn: $model.settings.detectScreenChanges)
                     SettingsDivider()
                     detectionToggleRow(icon: "film.fill", tint: .pink,
-                                       title: L10n.t("MovieMode"),
-                                       subtitle: L10n.t("MovieModeHint"),
-                                       isOn: $model.settings.movieMode)
+                                       title: L10n.t("VideoPause"),
+                                       subtitle: L10n.t("VideoPauseHint"),
+                                       isOn: $model.settings.videoPauseEnabled)
                 }
                 Text(L10n.t("SmartOnlyHint"))
                     .font(.system(size: 11))
