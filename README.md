@@ -14,11 +14,15 @@ By default, 40 minutes of work raises fatigue to 100%, and a 5-minute break rest
 
 Usage detection determines when fatigue rises:
 
-- Smart mode: mouse, keyboard or screen activity within 60 seconds counts as usage; 60 seconds without activity counts as rest.
-- Dumb mode: all unlocked time counts as usage.
-- Movie mode: ignores input detection and keeps counting; idle full-screen apps or maximized video players with a changing picture pause counting and reminders.
+- Smart Mode (default): mouse, keyboard or enabled screen-change activity within 60 seconds counts as usage; 60 seconds without activity counts as rest. If all three activity detectors are switched off, Smart Mode falls back to Dumb Mode behavior and Detection settings show a hint.
+- Dumb Mode: all unlocked, awake time counts as usage.
+- Video Pause (off by default, Smart Mode only): pauses fatigue and reminders while input has been idle for 60 seconds and the frontmost app is in native full screen, or its windows cover the screen with a changing picture. A distinct paused state is shown instead of "Resting"; it cannot distinguish full-screen video from other full-screen apps.
 
-Mouse and trackpad need no extra permission; the keyboard needs Accessibility; screen change detection needs Screen Recording. Lock screen and sleep always count as rest.
+Video playback is not paused automatically when Video Pause is off. With screen change detection enabled, a changing video picture counts as activity and fatigue rises; without it, 60 seconds without input counts as rest.
+
+Screen change detection is off by default. When enabled, it compares every display independently, so local changes, color-only changes, subtitles, small windows and display-layout changes count as activity. With Screen Recording permission it captures only after 60 seconds without mouse or keyboard input (first immediately, then about every 30 seconds), and stops while input is active, reminders are snoozed, Dumb Mode is selected, the feature is off or permission is missing. It uses low-dimensional color signatures processed in memory only; full screenshots are never saved or uploaded, and macOS shows the Screen Recording indicator while it runs.
+
+Mouse and trackpad need no extra permission; the keyboard needs Accessibility; screen change detection needs Screen Recording. While the Mac is locked or asleep, fatigue stays frozen. On unlock or wake, once neither locked nor asleep, one recovery is applied for the actual time away, merging overlapping lock and sleep periods; fatigue never drops below 0. Lock screen, sleep and Break Popup take priority over usage detection and Video Pause.
 
 ### Reminder styles
 
@@ -50,7 +54,7 @@ The Rules page sets work, break and repeat intervals by time window. Time outsid
 
 ### Status icon and shortcuts
 
-The menu bar or Dock icon shows a fatigue progress ring. The ring style can be solid or dotted, grayscale or color, in three thicknesses, and the icon size can be set from 18 to 26 pt. The icon can show the fatigue percentage, today's screen time and today's reminder count; a pause mark appears while reminders are paused. With Menu Bar placement, the app starts in the menu bar with no main window and no Dock icon, and stays that way after screen lock and unlock.
+The menu bar or Dock icon shows a fatigue progress ring. The ring style can be solid or dotted, grayscale or color, in three thicknesses, and the icon size can be set from 18 to 26 pt. The icon can show the fatigue percentage, today's screen time and today's reminder count. A pause mark appears while reminders are snoozed, and a separate video-pause badge appears while Video Pause is active. With Menu Bar placement, the app starts in the menu bar with no main window and no Dock icon, and stays that way after screen lock and unlock.
 
 Left-click the menu bar icon to open the pause menu for 30 minutes, 1 hour, 2 hours, 6 hours or until tomorrow; right-click to open the full menu. The ⌃⌥⌘B shortcut starts a break from any app.
 
@@ -91,7 +95,7 @@ The first release that contains the updater must be installed manually. Moving f
 ## Permissions
 
 - Accessibility: reads global keyboard input. Without it, only mouse and trackpad activity is counted.
-- Screen Recording: used only when "Detect screen changes" is enabled. Detection produces a 32×20 grayscale fingerprint that stays in memory.
+- Screen Recording: used only when "Detect screen changes" is enabled and permission is granted. Detection compares low-dimensional color signatures in memory only; full screenshots are never saved or uploaded, and macOS shows the Screen Recording indicator while it runs.
 - Notifications: shows notification banners and pre-break reminders. Requested on first launch.
 
 Both System Settings and in-app prompts can open the relevant permission.
@@ -106,7 +110,7 @@ The main window opens at launch. The language follows the system by default and 
 
 Usage records are stored in `~/Library/Application Support/EyeGuardian/events.sqlite3`. The database writes one record per minute containing the fatigue level and whether you were using the computer; reminder start and completion times are also recorded. The app does not upload this data.
 
-Screen change detection compares thumbnails in memory only and writes nothing to disk. It does not capture the screen when the feature is off.
+Screen change detection processes low-dimensional color signatures for all displays in memory only and writes nothing to disk; full screenshots are never saved or uploaded. It does not capture the screen when the feature is off, Screen Recording permission is missing, Dumb Mode is selected or reminders are snoozed, and it stops capturing while mouse or keyboard input is active.
 
 ## Project structure
 
