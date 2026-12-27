@@ -30,12 +30,14 @@ enum UsageResolver {
                         lastKeyboard: Date?,
                         lastScreen: Date?,
                         lastActivityAt: Date?) -> UsageDecision {
-        let smart = usageMode == .smart && !movieMode
         let anyDetector = detectMouse || detectKeyboard || detectScreenChanges
+        // Smart mode with every detector off falls back to dumb-mode semantics:
+        // unlocked, awake time counts as usage instead of idling into rest.
+        let smart = usageMode == .smart && !movieMode && anyDetector
 
-        let using: Bool
+        let active: Bool
         if movieMode || usageMode == .dumb || !anyDetector {
-            using = !locked && !asleep
+            active = true
         } else {
             let activityWindow: TimeInterval = 60
             let mouseActive = detectMouse &&
@@ -44,8 +46,10 @@ enum UsageResolver {
                 (lastKeyboard.map { now.timeIntervalSince($0) <= activityWindow } ?? false)
             let screenChangeActive = detectScreenChanges &&
                 (lastScreen.map { now.timeIntervalSince($0) <= activityWindow } ?? false)
-            using = mouseActive || keyboardActive || screenChangeActive
+            active = mouseActive || keyboardActive || screenChangeActive
         }
+        // Lock, sleep, and Break Popup always take priority over usage.
+        let using = active && !locked && !asleep && !inBreak
 
         let resting = inBreak || RestDetector.isResting(
             now: now,
