@@ -246,7 +246,7 @@ struct SkipChallengeCard: View {
                             RoundedRectangle(cornerRadius: compact ? 4 : 5)
                                 .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
                         )
-                    Text(L10n.t("CancelAndRest"))
+                    Text(L10n.t("Cancel"))
                         .font(.system(size: compact ? 12 : 13.5))
                         .kerning(compact ? 0.24 : 0.54)
                         .foregroundStyle(Color(hex: 0xFAF4ED).opacity(0.78))
@@ -271,7 +271,7 @@ struct SkipChallengeCard: View {
                         Image(systemName: "checkmark")
                             .font(.system(size: compact ? 12 : 13.5, weight: .bold))
                     }
-                    Text(L10n.t("SubmitAndSkip"))
+                    Text(L10n.t("Submit"))
                         .font(.system(size: compact ? 13 : 14.5, weight: .semibold))
                         .kerning(compact ? 0.39 : 0.58)
                 }

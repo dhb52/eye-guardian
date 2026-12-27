@@ -164,8 +164,7 @@
 "Granularity" = "粒度";
 
 "ChallengeError" = "答案错误，请重试。";
-"CancelAndRest" = "取消并继续休息";
-"SubmitAndSkip" = "提交并跳过休息";
+"Submit" = "提交";
 "SkipChallengeTitle" = "跳过休息";
 "SkipChallengeSubtitle" = "回答正确即可提前结束本次休息";
 "ClearAnswer" = "清空";

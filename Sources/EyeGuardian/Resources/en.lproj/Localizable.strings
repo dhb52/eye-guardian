@@ -164,8 +164,7 @@
 "Granularity" = "Granularity";
 
 "ChallengeError" = "Incorrect answer. Please try again.";
-"CancelAndRest" = "Cancel and continue resting";
-"SubmitAndSkip" = "Submit answer and skip break";
+"Submit" = "Submit";
 "SkipChallengeTitle" = "Skip this break";
 "SkipChallengeSubtitle" = "Answer correctly to end this break early.";
 "ClearAnswer" = "Clear";
