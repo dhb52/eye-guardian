@@ -91,4 +91,9 @@ final class UsageDetector {
     var lastActivityAt: Date? {
         [lastMouse, lastKeyboard, lastScreen].compactMap { $0 }.max()
     }
+
+    /// Latest mouse or keyboard event, excluding screen-change marks.
+    var lastInputAt: Date? {
+        [lastMouse, lastKeyboard].compactMap { $0 }.max()
+    }
 }

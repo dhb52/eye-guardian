@@ -94,6 +94,7 @@ final class AppModel: ObservableObject {
     private var loginItemDesired: Bool?
     private var lastScreenDetectionActive = false
     private var lastKeyboardDetectionActive = false
+    private var screenCapturePolicy = ScreenCapturePolicy()
     private var updateCancellable: AnyCancellable?
 
     private var isSnoozeActive: Bool {
@@ -237,6 +238,7 @@ final class AppModel: ObservableObject {
         }
         systemState.stop()
         usageDetector.stop()
+        screenCapturePolicy.reset()
         screenDetector.stop()
         updateCancellable?.cancel()
         updateCancellable = nil
@@ -335,6 +337,7 @@ final class AppModel: ObservableObject {
             isSnoozed = snoozed
             applyScreenDetector()
         }
+        updateScreenCapture(now: now, snoozed: snoozed)
 
         let day = Calendar.current.startOfDay(for: now)
         if day != currentDay {
@@ -490,10 +493,39 @@ final class AppModel: ObservableObject {
     }
 
     private func applyScreenDetector() {
-        if settings.effectiveDetectScreenChanges, ScreenChangeDetector.hasPermission, !isSnoozeActive {
-            screenDetector.start()
-        } else {
+        let enabled = ScreenCapturePolicy.isEnabled(
+            settings: settings,
+            snoozed: isSnoozeActive,
+            hasPermission: ScreenChangeDetector.hasPermission
+        )
+        guard !enabled else { return }
+        screenCapturePolicy.reset()
+        screenDetector.stop()
+    }
+
+    private func updateScreenCapture(now: Date, snoozed: Bool) {
+        let enabled = ScreenCapturePolicy.isEnabled(
+            settings: settings,
+            snoozed: snoozed,
+            hasPermission: ScreenChangeDetector.hasPermission
+        )
+        let action = screenCapturePolicy.evaluate(
+            now: now,
+            lastInputAt: usageDetector.lastInputAt,
+            enabled: enabled
+        )
+        switch action {
+        case .wait:
+            break
+        case .stop:
             screenDetector.stop()
+        case .resetBaseline:
+            screenDetector.resetBaseline()
+        case .capture(let resetBaseline):
+            if resetBaseline {
+                screenDetector.resetBaseline()
+            }
+            screenDetector.requestCapture()
         }
     }
 

@@ -3,55 +3,56 @@ import CoreGraphics
 import ScreenCaptureKit
 
 /// Captures a low-dimensional RGB signature for every display and compares
-/// each display independently. Signatures stay in memory only; full
-/// screenshots are never stored on disk.
+/// each display independently. Timing and input-activity gating live in
+/// `ScreenCapturePolicy`; this type only captures on request and keeps the
+/// in-memory baseline. Full screenshots are never stored on disk.
 @MainActor
 final class ScreenChangeDetector {
     var onChange: (() -> Void)?
 
-    private var timer: Timer?
     private var lastSignatures: [DisplaySignature]?
-    private var busy = false
+    private var captureTask: Task<Void, Never>?
+    private var generation = 0
 
     static var hasPermission: Bool {
         CGPreflightScreenCaptureAccess()
     }
 
     deinit {
-        timer?.invalidate()
+        captureTask?.cancel()
         lastSignatures = nil
     }
 
-    func start(interval: TimeInterval = 10) {
-        guard timer == nil else { return }
-        guard Self.hasPermission else { return }
-        lastSignatures = nil
-        let timer = Timer(timeInterval: interval, target: self,
-                          selector: #selector(captureTick), userInfo: nil, repeats: true)
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
-        captureTick()
-    }
-
-    func stop() {
-        timer?.invalidate()
-        timer = nil
-        lastSignatures = nil
-        busy = false
-    }
-
-    @objc private func captureTick() {
-        guard !busy else { return }
-        busy = true
-        Task { @MainActor in
-            defer { self.busy = false }
-            guard let signatures = await Self.captureSignatures() else { return }
+    /// Capture every display now, compare when a baseline exists, and update
+    /// the baseline. Ignored while a previous capture is still running.
+    func requestCapture() {
+        guard captureTask == nil else { return }
+        let token = generation
+        captureTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            let signatures = await Self.captureSignatures()
+            guard self.generation == token else { return }
+            self.captureTask = nil
+            guard let signatures else { return }
             if let previous = self.lastSignatures,
                ScreenSignatureComparison.hasChanged(from: previous, to: signatures) {
                 self.onChange?()
             }
             self.lastSignatures = signatures
         }
+    }
+
+    /// Clear the screen signature baseline without changing gating.
+    func resetBaseline() {
+        generation &+= 1
+        captureTask?.cancel()
+        captureTask = nil
+        lastSignatures = nil
+    }
+
+    /// Stop capturing and release all cached signatures.
+    func stop() {
+        resetBaseline()
     }
 
     private static func captureSignatures() async -> [DisplaySignature]? {
