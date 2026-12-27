@@ -7,7 +7,7 @@ enum DockIconRenderer {
         let palette: RingPalette
         let thickness: RingThickness
         let dark: Bool
-        let paused: Bool
+        let pauseIndicator: IconArtwork.PauseIndicator
     }
 
     private static var cachedKey: Key?
@@ -15,10 +15,10 @@ enum DockIconRenderer {
 
     static func image(fatigue: Int, style: RingStyle, palette: RingPalette,
                       thickness: RingThickness, dark: Bool,
-                      paused: Bool = false) -> NSImage {
+                      pauseIndicator: IconArtwork.PauseIndicator = .none) -> NSImage {
         let percent = min(max(fatigue, 0), 100)
         let key = Key(percent: percent, style: style, palette: palette,
-                      thickness: thickness, dark: dark, paused: paused)
+                      thickness: thickness, dark: dark, pauseIndicator: pauseIndicator)
         if key == cachedKey, let cachedImage {
             return cachedImage
         }
@@ -32,7 +32,7 @@ enum DockIconRenderer {
         let look = IconArtwork.Look(fatigue: CGFloat(percent) / 100, compact: false,
                                     style: key.style, palette: key.palette,
                                     thickness: key.thickness, dark: key.dark,
-                                    paused: key.paused)
+                                    pauseIndicator: key.pauseIndicator)
         return IconArtwork.image(points: 512, scale: 1, look: look)
     }
 }

@@ -48,6 +48,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var isScreenActive = false
     @Published private(set) var isResting = false
     @Published private(set) var isSnoozed = false
+    @Published private(set) var isVideoPaused = false
+    @Published private(set) var presentationState: UsagePresentationState = .resting
     @Published private(set) var snoozeUntil: Date?
     @Published private(set) var todayScreenMinutes = 0
     @Published private(set) var todayReminderCount = 0
@@ -88,7 +90,7 @@ final class AppModel: ObservableObject {
     private var activeObserver: NSObjectProtocol?
     private var appearanceObservation: NSKeyValueObservation?
     private var lastDockPercent = -1
-    private var lastDockPaused = false
+    private var lastDockIndicator: IconArtwork.PauseIndicator = .none
     private var loginItemDesired: Bool?
     private var lastScreenDetectionActive = false
     private var lastKeyboardDetectionActive = false
@@ -128,6 +130,7 @@ final class AppModel: ObservableObject {
         if let until = defaults.object(forKey: Keys.snoozeUntil) as? Date {
             snoozeUntil = until
             isSnoozed = until > Date()
+            if isSnoozed { presentationState = .snoozed(until: until) }
             scheduler.snooze(until: until)
         }
         L10n.apply(settings.language)
@@ -136,11 +139,21 @@ final class AppModel: ObservableObject {
     var fatiguePercent: Int { Int(fatigue.rounded()) }
 
     var stateText: String {
-        if isSnoozed, let until = snoozeUntil {
+        switch presentationState {
+        case .snoozed(let until):
             let time = DateFormatter.localizedString(from: until, dateStyle: .none, timeStyle: .short)
             return L10n.f("PausedUntil", time)
+        case .videoPaused, .using, .resting:
+            return L10n.t(presentationState.textKey)
         }
-        return isScreenActive ? L10n.t("StateUsing") : L10n.t("StateResting")
+    }
+
+    var pauseIndicator: IconArtwork.PauseIndicator {
+        switch presentationState {
+        case .snoozed: return .snooze
+        case .videoPaused: return .video
+        case .using, .resting: return .none
+        }
     }
 
     // MARK: - Lifecycle
@@ -270,7 +283,8 @@ final class AppModel: ObservableObject {
         let asleep = systemState.isAsleep
         reconcileAwayState(now: now, restMinutes: timing.restMinutes)
         let inBreak = breakSession != nil
-        let screenCoverage = settings.videoPauseEnabled && settings.usageMode == .smart && !locked && !asleep
+        let screenCoverage = settings.videoPauseEnabled && settings.usageMode == .smart
+            && !locked && !asleep && !inBreak
             ? FullScreenDetector.classifyFrontmost()
             : ScreenCoverage.none
         let usage = UsageResolver.resolve(
@@ -297,7 +311,7 @@ final class AppModel: ObservableObject {
             engine.tick(deltaSeconds: dt,
                         screenActive: screenActive,
                         resting: resting,
-                        paused: snoozed,
+                        paused: snoozed || usage.videoPaused,
                         workMinutes: timing.workMinutes,
                         restMinutes: timing.restMinutes,
                         away: awayInterval.isAway)
@@ -306,10 +320,19 @@ final class AppModel: ObservableObject {
         if abs(engine.fatigue - fatigue) > 0.0001 {
             fatigue = engine.fatigue
         }
-        updateDockIcon()
-        statusBar.refresh()
         if isScreenActive != screenActive { isScreenActive = screenActive }
         if isResting != resting { isResting = resting }
+        if isVideoPaused != usage.videoPaused { isVideoPaused = usage.videoPaused }
+        let presentation = UsageStateResolver.resolve(
+            now: now,
+            snoozeUntil: snoozeUntil,
+            videoPaused: usage.videoPaused,
+            using: screenActive,
+            resting: resting
+        )
+        if presentationState != presentation { presentationState = presentation }
+        updateDockIcon()
+        statusBar.refresh()
         if isSnoozed != snoozed {
             isSnoozed = snoozed
             applyScreenDetector()
@@ -444,17 +467,17 @@ final class AppModel: ObservableObject {
     private func updateDockIcon(force: Bool = false) {
         guard settings.showDockIcon else { return }
         let percent = engine.percent
-        let paused = snoozeUntil.map { $0 > Date() } ?? false
-        guard force || percent != lastDockPercent || paused != lastDockPaused else { return }
+        let indicator = pauseIndicator
+        guard force || percent != lastDockPercent || indicator != lastDockIndicator else { return }
         lastDockPercent = percent
-        lastDockPaused = paused
+        lastDockIndicator = indicator
         NSApp.applicationIconImage = DockIconRenderer.image(
             fatigue: percent,
             style: settings.ringStyle,
             palette: settings.ringPalette,
             thickness: settings.ringThickness,
             dark: NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua,
-            paused: paused
+            pauseIndicator: indicator
         )
     }
 
@@ -736,6 +759,13 @@ final class AppModel: ObservableObject {
         }
         snoozeUntil = until
         isSnoozed = true
+        presentationState = UsageStateResolver.resolve(
+            now: now,
+            snoozeUntil: until,
+            videoPaused: isVideoPaused,
+            using: isScreenActive,
+            resting: isResting
+        )
         scheduler.snooze(until: until)
         applyScreenDetector()
         UserDefaults.standard.set(until, forKey: Keys.snoozeUntil)
@@ -744,8 +774,16 @@ final class AppModel: ObservableObject {
     }
 
     func resumeReminders() {
+        let now = Date()
         snoozeUntil = nil
         isSnoozed = false
+        presentationState = UsageStateResolver.resolve(
+            now: now,
+            snoozeUntil: nil,
+            videoPaused: isVideoPaused,
+            using: isScreenActive,
+            resting: isResting
+        )
         scheduler.resume()
         applyScreenDetector()
         UserDefaults.standard.removeObject(forKey: Keys.snoozeUntil)
