@@ -9,7 +9,7 @@ final class StatusBarController: NSObject {
         let palette: RingPalette
         let thickness: RingThickness
         let dark: Bool
-        let paused: Bool
+        let pauseIndicator: IconArtwork.PauseIndicator
     }
 
     private let model: AppModel
@@ -51,14 +51,14 @@ final class StatusBarController: NSObject {
 
     func refresh() {
         let settings = model.settings
-        let paused = model.snoozeUntil.map { $0 > Date() } ?? false
+        let pauseIndicator = model.pauseIndicator
         let state = IconState(percent: model.fatiguePercent,
                               points: settings.effectiveStatusIconSize,
                               style: settings.ringStyle,
                               palette: settings.ringPalette,
                               thickness: settings.ringThickness,
                               dark: usesDarkMenuBar,
-                              paused: paused)
+                              pauseIndicator: pauseIndicator)
         if state != lastIconState {
             lastIconState = state
             statusItem.button?.image = StatusBarIconRenderer.image(
@@ -68,9 +68,10 @@ final class StatusBarController: NSObject {
                 palette: state.palette,
                 thickness: state.thickness,
                 dark: state.dark,
-                paused: state.paused
+                pauseIndicator: state.pauseIndicator
             )
         }
+        statusItem.button?.toolTip = model.stateText
         let parts = StatusBarTextFormatter.parts(fatiguePercent: model.fatiguePercent,
                                                  screenMinutes: model.todayScreenMinutes,
                                                  reminderCount: model.todayReminderCount,
@@ -84,6 +85,11 @@ final class StatusBarController: NSObject {
 
     private func populateMainMenu() {
         mainMenu.removeAllItems()
+
+        let state = NSMenuItem(title: model.stateText, action: nil, keyEquivalent: "")
+        state.isEnabled = false
+        mainMenu.addItem(state)
+        mainMenu.addItem(.separator())
 
         let fatigue = NSMenuItem(
             title: "\(L10n.t("Fatigue")) \(model.fatiguePercent)%",
@@ -163,6 +169,13 @@ final class StatusBarController: NSObject {
             resume.target = self
             menu.addItem(resume)
             return menu
+        }
+
+        if model.isVideoPaused {
+            let state = NSMenuItem(title: model.stateText, action: nil, keyEquivalent: "")
+            state.isEnabled = false
+            menu.addItem(state)
+            menu.addItem(.separator())
         }
 
         let options: [(String, Int)] = [

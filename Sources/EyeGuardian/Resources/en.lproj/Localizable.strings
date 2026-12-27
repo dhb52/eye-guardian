@@ -7,6 +7,7 @@
 "StartBreakNow" = "Start a break now";
 "StateUsing" = "Using your Mac";
 "StateResting" = "Resting";
+"StateVideoPaused" = "Playing full screen — timer paused";
 "PausedUntil" = "Paused until %@";
 "ResumeReminders" = "Resume reminders";
 "PauseNotification" = "Pause reminders";
