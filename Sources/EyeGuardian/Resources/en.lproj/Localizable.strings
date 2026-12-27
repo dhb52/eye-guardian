@@ -118,6 +118,7 @@
 "DetectScreen" = "Detect screen changes";
 "MovieMode" = "Movie mode";
 "SmartOnlyHint" = "These options only apply in Smart mode.";
+"NoDetectionHint" = "No activity detection is active; this is equivalent to Dumb mode.";
 "IconSection" = "Icon";
 "RingStyle" = "Ring style";
 "RingStyleSolid" = "Solid";
