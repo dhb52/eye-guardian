@@ -304,6 +304,33 @@ private func makeDefaults() -> (String, UserDefaults) {
     check("restores the skipped version", restoredSkipped)
 }
 
+@Test @MainActor func testUpdateServiceDropsStaleSkippedVersionOnRestore() throws {
+    let directory = try makeTempDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let (suite, defaults) = makeDefaults()
+    defer { defaults.removePersistentDomain(forName: suite) }
+
+    defaults.set("1.1.1", forKey: "update.skippedVersion")
+    defaults.set("1.1.1", forKey: "update.incompatibleVersion")
+    defaults.set("14.0", forKey: "update.incompatibleMinimum")
+
+    let config = makeConfiguration(publicKey: "test-key",
+                                   downloads: directory,
+                                   fallback: directory,
+                                   currentVersion: "1.2.1")
+    let service = UpdateService(configuration: config,
+                                installer: UpdateInstaller(configuration: config),
+                                api: StubAPI(release: makeRelease(version: "1.2.1")),
+                                downloader: StubDownloader(fileURL: directory.appendingPathComponent("unused.dmg")),
+                                defaults: defaults)
+
+    check("drops skipped versions at or below the current version", service.state == .idle)
+    check("removes the stale skipped version", defaults.string(forKey: "update.skippedVersion") == nil)
+    check("removes the stale incompatible release",
+          defaults.string(forKey: "update.incompatibleVersion") == nil
+              && defaults.string(forKey: "update.incompatibleMinimum") == nil)
+}
+
 @Test @MainActor func testUpdateServiceDownloadVerificationAndPersistence() async throws {
     let directory = try makeTempDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }

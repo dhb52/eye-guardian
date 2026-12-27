@@ -425,6 +425,15 @@ final class UpdateService: ObservableObject {
         incompatibleVersion = defaults.string(forKey: Keys.incompatibleVersion).flatMap { UpdateVersion($0) }
         incompatibleMinimum = defaults.string(forKey: Keys.incompatibleMinimum)
 
+        if let current = configuration.currentVersion {
+            if let skippedVersion, skippedVersion <= current {
+                clearSkipped()
+            }
+            if let incompatibleVersion, incompatibleVersion <= current {
+                clearIncompatible()
+            }
+        }
+
         if let data = defaults.data(forKey: Keys.downloaded),
            let downloaded = try? JSONDecoder().decode(DownloadedUpdate.self, from: data) {
             if let current = configuration.currentVersion, current >= downloaded.release.version {
