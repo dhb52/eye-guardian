@@ -38,7 +38,7 @@
 "PermissionDenied" = "Denied";
 "PermissionNotUsed" = "Not in use";
 "AccessibilityReason" = "Counts keyboard activity across all apps. Without it, only mouse activity is counted.";
-"ScreenRecordingReason" = "Detects screen content changes for activity counting and playback detection.";
+"ScreenRecordingReason" = "Detects screen content changes using low-dimensional color signatures processed in memory only. Full screenshots are never saved or uploaded, and macOS shows the Screen Recording indicator while it runs.";
 "NotificationsReason" = "Shows break reminders in Notification Center.";
 "PermissionNotUsedHint" = "Turn on the matching option in Detection to use this permission.";
 "OpenSettingsForAccessibility" = "Open Accessibility Settings";
@@ -89,7 +89,7 @@
 "About Privacy" = "About Privacy";
 "HowItWorksBody" = "Eye Guardian automatically detects your keyboard, trackpad, and mouse usage to determine whether you are using the computer. If you continuously use it for more than the maximum time you have set, you will receive a notification or a full-screen reminder.";
 "LimitationsBody" = "Watching a video or reading a document without keyboard or mouse input is only detected when screen change detection is on; movie mode cannot tell full-screen video from other full-screen apps.";
-"PrivacyBody" = "Eye Guardian does not save or upload your mouse and keyboard usage information. If you enable the screen content change detection feature, Eye Guardian will only save the most recent screenshot locally on your computer and will not upload any screenshot data.";
+"PrivacyBody" = "Eye Guardian does not save or upload your mouse and keyboard usage information. If you enable screen change detection, Eye Guardian only processes low-dimensional color signatures in memory—full screenshots are never saved or uploaded—and macOS shows the Screen Recording indicator while it is active.";
 
 "Shortcuts" = "Shortcuts";
 "LaunchAtLogin" = "Launch at login";
@@ -229,7 +229,7 @@
 "ModeHint" = "Smart mode counts input activity. Dumb mode counts any unlocked time.";
 "DetectMouseHint" = "Counts cursor and trackpad movement.";
 "DetectKeyboardHint" = "Counts typing in any app. Requires Accessibility.";
-"DetectScreenHint" = "Counts changing screen content. Requires Screen Recording.";
+"DetectScreenHint" = "Counts changing screen content across all displays using signatures processed in memory only. Full screenshots are not saved or uploaded; macOS shows the Screen Recording indicator. Requires Screen Recording.";
 "MovieModeHint" = "Pauses counting and reminders for idle full-screen apps or maximized video players with a changing picture.";
 "ShowScreenTimeOnPopupHint" = "Shows today's total screen time on the popup.";
 "PopupTextHint" = "Overrides the default reminder text.";
