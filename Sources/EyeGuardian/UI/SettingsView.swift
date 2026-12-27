@@ -370,6 +370,15 @@ struct SettingsView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .padding(.leading, 4)
+                if model.settings.usageMode == .smart
+                    && !model.settings.detectMouse
+                    && !model.settings.detectKeyboard
+                    && !model.settings.detectScreenChanges {
+                    Text(L10n.t("NoDetectionHint"))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .padding(.leading, 4)
+                }
             }
         }
     }

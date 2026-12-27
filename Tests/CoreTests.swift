@@ -367,12 +367,69 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
           smartFullscreen.screenActive && !smartFullscreen.resting
           && !smartFullscreen.remindersPaused)
 
-    let noDetector = UsageResolver.resolve(
+    let allDetectorsOff = UsageResolver.resolve(
         now: now, movieMode: false, usageMode: .smart,
         detectMouse: false, detectKeyboard: false, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: false, screenCoverage: .none,
-        lastMouse: nil, lastKeyboard: nil, lastScreen: nil, lastActivityAt: nil)
-    check("no detector activity rests", noDetector.resting)
+        lastMouse: now.addingTimeInterval(-300), lastKeyboard: nil, lastScreen: nil,
+        lastActivityAt: now.addingTimeInterval(-300))
+    check("smart mode with every detector off counts unlocked time as usage",
+          allDetectorsOff.using && allDetectorsOff.screenActive
+          && !allDetectorsOff.resting && !allDetectorsOff.remindersPaused)
+
+    let allDetectorsOnActive = UsageResolver.resolve(
+        now: now, movieMode: false, usageMode: .smart,
+        detectMouse: true, detectKeyboard: true, detectScreenChanges: true,
+        locked: false, asleep: false, inBreak: false, screenCoverage: .none,
+        lastMouse: now.addingTimeInterval(-5), lastKeyboard: nil, lastScreen: nil,
+        lastActivityAt: now.addingTimeInterval(-5))
+    check("smart mode with every detector on counts recent activity as usage",
+          allDetectorsOnActive.using && allDetectorsOnActive.screenActive
+          && !allDetectorsOnActive.resting)
+
+    let allDetectorsOnIdle = UsageResolver.resolve(
+        now: now, movieMode: false, usageMode: .smart,
+        detectMouse: true, detectKeyboard: true, detectScreenChanges: true,
+        locked: false, asleep: false, inBreak: false, screenCoverage: .none,
+        lastMouse: now.addingTimeInterval(-120), lastKeyboard: nil, lastScreen: nil,
+        lastActivityAt: now.addingTimeInterval(-120))
+    check("smart mode with every detector on rests when idle",
+          !allDetectorsOnIdle.using && !allDetectorsOnIdle.screenActive
+          && allDetectorsOnIdle.resting)
+
+    let partialDetectorsKeyboardActive = UsageResolver.resolve(
+        now: now, movieMode: false, usageMode: .smart,
+        detectMouse: false, detectKeyboard: true, detectScreenChanges: false,
+        locked: false, asleep: false, inBreak: false, screenCoverage: .none,
+        lastMouse: now.addingTimeInterval(-120), lastKeyboard: now.addingTimeInterval(-5),
+        lastScreen: nil, lastActivityAt: now.addingTimeInterval(-5))
+    check("partial detection counts an enabled detector's activity",
+          partialDetectorsKeyboardActive.using && partialDetectorsKeyboardActive.screenActive
+          && !partialDetectorsKeyboardActive.resting)
+
+    let partialDetectorsMouseIgnored = UsageResolver.resolve(
+        now: now, movieMode: false, usageMode: .smart,
+        detectMouse: false, detectKeyboard: true, detectScreenChanges: false,
+        locked: false, asleep: false, inBreak: false, screenCoverage: .none,
+        lastMouse: now.addingTimeInterval(-5), lastKeyboard: now.addingTimeInterval(-120),
+        lastScreen: nil, lastActivityAt: now.addingTimeInterval(-120))
+    check("partial detection ignores a disabled detector's activity",
+          !partialDetectorsMouseIgnored.using && !partialDetectorsMouseIgnored.screenActive
+          && partialDetectorsMouseIgnored.resting)
+
+    for (name, locked, asleep, inBreak) in [
+        ("locked", true, false, false),
+        ("asleep", false, true, false),
+        ("in a break", false, false, true),
+    ] {
+        let resting = UsageResolver.resolve(
+            now: now, movieMode: false, usageMode: .smart,
+            detectMouse: false, detectKeyboard: false, detectScreenChanges: false,
+            locked: locked, asleep: asleep, inBreak: inBreak, screenCoverage: .none,
+            lastMouse: now, lastKeyboard: now, lastScreen: now, lastActivityAt: now)
+        check("all detectors off still rests when \(name)",
+              !resting.using && !resting.screenActive && resting.resting)
+    }
 }
 
 @Test func testFullScreenMatcher() {

@@ -118,6 +118,7 @@
 "DetectScreen" = "监测屏幕内容变化";
 "MovieMode" = "观影模式";
 "SmartOnlyHint" = "这些选项仅在智能模式下生效。";
+"NoDetectionHint" = "当前无活动检测，等价于愚钝模式";
 "IconSection" = "图标";
 "RingStyle" = "环形样式";
 "RingStyleSolid" = "实线";
