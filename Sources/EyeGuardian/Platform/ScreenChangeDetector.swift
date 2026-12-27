@@ -52,7 +52,21 @@ final class ScreenChangeDetector {
 
     /// Stop capturing and release all cached signatures.
     func stop() {
-        resetBaseline()
+        generation &+= 1
+        captureTask?.cancel()
+        captureTask = nil
+        lastSignatures = nil
+    }
+
+    private static func makeSignature(displayID: CGDirectDisplayID,
+                                      frame: CGRect,
+                                      image: CGImage) -> DisplaySignature? {
+        guard let rgb = rgbPixels(from: image) else { return nil }
+        return DisplaySignature(displayID: displayID,
+                                pixelWidth: CGDisplayPixelsWide(displayID),
+                                pixelHeight: CGDisplayPixelsHigh(displayID),
+                                frame: frame,
+                                rgb: rgb)
     }
 
     private static func captureSignatures() async -> [DisplaySignature]? {
@@ -79,11 +93,9 @@ final class ScreenChangeDetector {
                 configuration.showsCursor = false
                 let image = try await SCScreenshotManager.captureImage(contentFilter: filter,
                                                                        configuration: configuration)
-                guard let rgb = rgbPixels(from: image),
-                      let signature = DisplaySignature(displayID: display.displayID,
-                                                       pixelWidth: CGDisplayPixelsWide(display.displayID),
-                                                       pixelHeight: CGDisplayPixelsHigh(display.displayID),
-                                                       rgb: rgb) else {
+                guard let signature = makeSignature(displayID: display.displayID,
+                                                    frame: display.frame,
+                                                    image: image) else {
                     return nil
                 }
                 signatures.append(signature)
@@ -105,11 +117,9 @@ final class ScreenChangeDetector {
         signatures.reserveCapacity(Int(count))
         for displayID in displayIDs.prefix(Int(count)) {
             guard let image = CGDisplayCreateImage(displayID),
-                  let rgb = rgbPixels(from: image),
-                  let signature = DisplaySignature(displayID: displayID,
-                                                   pixelWidth: CGDisplayPixelsWide(displayID),
-                                                   pixelHeight: CGDisplayPixelsHigh(displayID),
-                                                   rgb: rgb) else {
+                  let signature = makeSignature(displayID: displayID,
+                                                frame: CGDisplayBounds(displayID),
+                                                image: image) else {
                 return nil
             }
             signatures.append(signature)

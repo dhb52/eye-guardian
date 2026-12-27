@@ -3,25 +3,6 @@ import Testing
 
 @testable import EyeGuardianKit
 
-private let utc: Calendar = {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-    return calendar
-}()
-
-private func makeDate(_ year: Int, _ month: Int, _ day: Int,
-                      _ hour: Int, _ minute: Int, _ second: Int = 0) -> Date {
-    var components = DateComponents()
-    components.year = year
-    components.month = month
-    components.day = day
-    components.hour = hour
-    components.minute = minute
-    components.second = second
-    components.timeZone = utc.timeZone
-    return utc.date(from: components)!
-}
-
 private func isEnded(_ transition: AwayIntervalTransition, elapsed expected: TimeInterval) -> Bool {
     guard case .ended(let elapsed) = transition else { return false }
     return abs(elapsed - expected) < 0.001

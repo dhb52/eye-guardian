@@ -84,29 +84,28 @@ enum IconArtwork {
                                  pupilRadius: 70, lidFloor: 8)
     static let compactEye = detailedEye.scaled(1.15)
 
-    static func tone(dark: Bool) -> (plateTop: NSColor, plateBottom: NSColor,
-                                     ink: NSColor, pupil: NSColor, rim: NSColor) {
+    private static func tone(dark: Bool) -> Tone {
         if dark {
-            return (NSColor(srgbRed: 0.149, green: 0.141, blue: 0.129, alpha: 1),
-                    NSColor(srgbRed: 0.082, green: 0.078, blue: 0.075, alpha: 1),
-                    NSColor(srgbRed: 0.969, green: 0.953, blue: 0.925, alpha: 1),
-                    NSColor(srgbRed: 0.086, green: 0.082, blue: 0.078, alpha: 1),
-                    NSColor.white.withAlphaComponent(0.07))
+            return Tone(plateTop: NSColor(srgbRed: 0.149, green: 0.141, blue: 0.129, alpha: 1),
+                        plateBottom: NSColor(srgbRed: 0.082, green: 0.078, blue: 0.075, alpha: 1),
+                        ink: NSColor(srgbRed: 0.969, green: 0.953, blue: 0.925, alpha: 1),
+                        pupil: NSColor(srgbRed: 0.086, green: 0.082, blue: 0.078, alpha: 1),
+                        rim: NSColor.white.withAlphaComponent(0.07))
         }
-        return (NSColor(srgbRed: 0.984, green: 0.980, blue: 0.969, alpha: 1),
-                NSColor(srgbRed: 0.914, green: 0.898, blue: 0.867, alpha: 1),
-                NSColor(srgbRed: 0.106, green: 0.102, blue: 0.098, alpha: 1),
-                NSColor(srgbRed: 0.973, green: 0.957, blue: 0.929, alpha: 1),
-                NSColor.black.withAlphaComponent(0.06))
+        return Tone(plateTop: NSColor(srgbRed: 0.984, green: 0.980, blue: 0.969, alpha: 1),
+                    plateBottom: NSColor(srgbRed: 0.914, green: 0.898, blue: 0.867, alpha: 1),
+                    ink: NSColor(srgbRed: 0.106, green: 0.102, blue: 0.098, alpha: 1),
+                    pupil: NSColor(srgbRed: 0.973, green: 0.957, blue: 0.929, alpha: 1),
+                    rim: NSColor.black.withAlphaComponent(0.06))
     }
 
     /// Pure white plate: the pupil matches the plate so the eye reads as a cut-out.
-    static func whiteTone() -> (plateTop: NSColor, plateBottom: NSColor,
-                                ink: NSColor, pupil: NSColor, rim: NSColor) {
-        (NSColor.white, NSColor.white,
-         NSColor(srgbRed: 0.106, green: 0.102, blue: 0.098, alpha: 1),
-         NSColor.white,
-         NSColor.black.withAlphaComponent(0.06))
+    private static func whiteTone() -> Tone {
+        Tone(plateTop: .white,
+             plateBottom: .white,
+             ink: NSColor(srgbRed: 0.106, green: 0.102, blue: 0.098, alpha: 1),
+             pupil: .white,
+             rim: NSColor.black.withAlphaComponent(0.06))
     }
 
     /// Green → amber → brand orange, interpolated in HSB so the mid range stays
@@ -203,11 +202,7 @@ enum IconArtwork {
         drawPauseIndicator(look: look, tint: tint)
     }
 
-    private static func drawPauseIndicator(
-        look: Look,
-        tint: (plateTop: NSColor, plateBottom: NSColor,
-               ink: NSColor, pupil: NSColor, rim: NSColor)?
-    ) {
+    private static func drawPauseIndicator(look: Look, tint: Tone?) {
         switch look.pauseIndicator {
         case .none:
             break
@@ -223,10 +218,7 @@ enum IconArtwork {
     /// so the bars never merge with the ring underneath.
     private static let pauseGlyphHeight: CGFloat = canvas / 3
 
-    private static func drawPauseBadge(look: Look,
-                                       tint: (plateTop: NSColor, plateBottom: NSColor,
-                                              ink: NSColor, pupil: NSColor,
-                                              rim: NSColor)?) {
+    private static func drawPauseBadge(look: Look, tint: Tone?) {
         let height = pauseGlyphHeight
         let barWidth = height * 0.20
         let gap = height * 0.17
@@ -261,14 +253,7 @@ enum IconArtwork {
         }
     }
 
-    /// A framed screen with pause bars, distinct from the bare snooze ⏸ chips.
-    /// The knockout chip clears whatever sits underneath; the ink frame and bars
-    /// then mark a paused video rather than a paused reminder schedule.
-    private static func drawVideoPauseBadge(
-        look: Look,
-        tint: (plateTop: NSColor, plateBottom: NSColor,
-               ink: NSColor, pupil: NSColor, rim: NSColor)?
-    ) {
+    private static func drawVideoPauseBadge(look: Look, tint: Tone?) {
         let screenHeight = pauseGlyphHeight * 0.95
         let screenWidth = screenHeight * 1.15
         let padding = screenHeight * 0.10
@@ -361,8 +346,7 @@ enum IconArtwork {
         context.restoreGraphicsState()
     }
 
-    private static func drawPlate(tint: (plateTop: NSColor, plateBottom: NSColor,
-                                         ink: NSColor, pupil: NSColor, rim: NSColor)) {
+    private static func drawPlate(tint: Tone) {
         let body = NSRect(x: plateInset, y: plateInset,
                           width: canvas - plateInset * 2, height: canvas - plateInset * 2)
         let plate = NSBezierPath(roundedRect: body, xRadius: cornerRadius, yRadius: cornerRadius)
@@ -415,8 +399,7 @@ enum IconArtwork {
     }
 
     private static func drawEye(center: NSPoint, eye: Eye, fatigue: CGFloat,
-                                tint: (plateTop: NSColor, plateBottom: NSColor,
-                                       ink: NSColor, pupil: NSColor, rim: NSColor),
+                                tint: Tone,
                                 catchesLight: Bool) {
         let droop = fatigue * 0.55
         let lidApex = eye.upperApex + (eye.lidFloor - eye.upperApex) * droop

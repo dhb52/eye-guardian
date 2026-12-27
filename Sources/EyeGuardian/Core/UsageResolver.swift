@@ -21,6 +21,24 @@ enum UsageResolver {
     /// (e.g. a paused-looking scene) than plain activity counting.
     static let videoPauseScreenChangeWindow: TimeInterval = 90
 
+    static func smartModeActive(usageMode: UsageMode,
+                                detectMouse: Bool,
+                                detectKeyboard: Bool,
+                                detectScreenChanges: Bool) -> Bool {
+        usageMode == .smart && (detectMouse || detectKeyboard || detectScreenChanges)
+    }
+
+    static func videoPauseEligible(videoPauseEnabled: Bool,
+                                   usageMode: UsageMode,
+                                   detectMouse: Bool,
+                                   detectKeyboard: Bool,
+                                   detectScreenChanges: Bool) -> Bool {
+        videoPauseEnabled && smartModeActive(usageMode: usageMode,
+                                             detectMouse: detectMouse,
+                                             detectKeyboard: detectKeyboard,
+                                             detectScreenChanges: detectScreenChanges)
+    }
+
     static func resolve(now: Date,
                         videoPauseEnabled: Bool,
                         usageMode: UsageMode,
@@ -35,13 +53,15 @@ enum UsageResolver {
                         lastKeyboard: Date?,
                         lastScreen: Date?,
                         lastActivityAt: Date?) -> UsageDecision {
-        let anyDetector = detectMouse || detectKeyboard || detectScreenChanges
         // Smart mode with every detector off falls back to dumb-mode semantics:
         // unlocked, awake time counts as usage instead of idling into rest.
-        let smart = usageMode == .smart && anyDetector
+        let smart = smartModeActive(usageMode: usageMode,
+                                    detectMouse: detectMouse,
+                                    detectKeyboard: detectKeyboard,
+                                    detectScreenChanges: detectScreenChanges)
 
         let active: Bool
-        if usageMode == .dumb || !anyDetector {
+        if usageMode == .dumb || !smart {
             active = true
         } else {
             let mouseActive = detectMouse &&
@@ -80,12 +100,16 @@ enum UsageResolver {
         let watching = inputIdle
             && (screenCoverage == .nativeFullscreen
                 || (screenCoverage == .coversScreen && videoPlaying))
-        let videoPaused = videoPauseEnabled && usageMode == .smart && watching
-            && !locked && !asleep && !inBreak
+        let videoPaused = videoPauseEligible(videoPauseEnabled: videoPauseEnabled,
+                                             usageMode: usageMode,
+                                             detectMouse: detectMouse,
+                                             detectKeyboard: detectKeyboard,
+                                             detectScreenChanges: detectScreenChanges)
+            && watching && !locked && !asleep && !inBreak
 
         let using = rawUsing && !videoPaused
         let resting = rawResting && !videoPaused
-        let screenActive = !inBreak && using && !locked && !asleep && !videoPaused
+        let screenActive = using
         return UsageDecision(
             using: using,
             resting: resting,

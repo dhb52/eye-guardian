@@ -7,15 +7,6 @@ enum UsagePresentationState: Equatable {
     case videoPaused
     case using
     case resting
-
-    var textKey: String {
-        switch self {
-        case .snoozed: return "PausedUntil"
-        case .videoPaused: return "StateVideoPaused"
-        case .using: return "StateUsing"
-        case .resting: return "StateResting"
-        }
-    }
 }
 
 enum UsageStateResolver {

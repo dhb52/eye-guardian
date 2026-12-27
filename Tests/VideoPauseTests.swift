@@ -3,12 +3,6 @@ import Testing
 
 @testable import EyeGuardianKit
 
-private func makeNow() -> Date {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-    return calendar.date(from: DateComponents(year: 2026, month: 11, day: 3, hour: 12, minute: 0))!
-}
-
 private func resolve(
     now: Date,
     videoPauseEnabled: Bool = true,
@@ -44,7 +38,7 @@ private func resolve(
 }
 
 @Test func testVideoPauseNativeFullscreenIdleTriggersPause() {
-    let now = makeNow()
+    let now = makeDate(2026, 11, 3, 12, 0)
     let idle = resolve(
         now: now,
         screenCoverage: .nativeFullscreen,
@@ -70,7 +64,7 @@ private func resolve(
 }
 
 @Test func testVideoPauseCoversScreenUsesWidenedScreenChangeWindow() {
-    let now = makeNow()
+    let now = makeDate(2026, 11, 3, 12, 0)
     let recentChange = resolve(
         now: now,
         detectScreenChanges: true,
@@ -99,7 +93,7 @@ private func resolve(
 }
 
 @Test func testVideoPauseDisabledUsesNormalSmartDetection() {
-    let now = makeNow()
+    let now = makeDate(2026, 11, 3, 12, 0)
 
     let idle = resolve(
         now: now,
@@ -134,7 +128,7 @@ private func resolve(
 }
 
 @Test func testVideoPauseOverriddenByDumbLockSleepAndBreak() {
-    let now = makeNow()
+    let now = makeDate(2026, 11, 3, 12, 0)
     let idle = now.addingTimeInterval(-120)
 
     let dumb = resolve(
@@ -169,7 +163,7 @@ private func resolve(
 }
 
 @Test func testUsageStatePriority() {
-    let now = makeNow()
+    let now = makeDate(2026, 11, 3, 12, 0)
     let future = now.addingTimeInterval(30 * 60)
     let past = now.addingTimeInterval(-60)
 
@@ -193,12 +187,29 @@ private func resolve(
           UsageStateResolver.resolve(now: now, snoozeUntil: nil,
                                      videoPaused: false, using: false, resting: true)
           == .resting)
-    check("video pause presents its own state key",
-          UsagePresentationState.videoPaused.textKey == "StateVideoPaused")
+}
+
+@Test func testVideoPauseIgnoredWhenAllDetectorsOff() {
+    let now = makeDate(2026, 11, 3, 12, 0)
+    let decision = resolve(
+        now: now,
+        videoPauseEnabled: true,
+        usageMode: .smart,
+        detectMouse: false,
+        detectKeyboard: false,
+        detectScreenChanges: false,
+        screenCoverage: .nativeFullscreen,
+        lastMouse: now.addingTimeInterval(-300),
+        lastActivityAt: now.addingTimeInterval(-300)
+    )
+    check("all detectors off ignores native full-screen Video Pause",
+          !decision.videoPaused && !decision.remindersPaused)
+    check("all detectors off falls back to counted usage",
+          decision.using && decision.screenActive && !decision.resting)
 }
 
 @Test func testVideoPauseFreezesFatigueAndSuppressesReminders() {
-    let now = makeNow()
+    let now = makeDate(2026, 11, 3, 12, 0)
     let decision = resolve(
         now: now,
         screenCoverage: .nativeFullscreen,

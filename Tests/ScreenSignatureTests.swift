@@ -35,13 +35,17 @@ private func paint(in source: inout [UInt8], x: Int, y: Int, width: Int, height:
     }
 }
 
+private let defaultFrame = CGRect(x: 0, y: 0, width: 1920, height: 1080)
+
 private func makeSignature(displayID: UInt32 = 1,
                            pixelWidth: Int = 1920,
                            pixelHeight: Int = 1080,
+                           frame: CGRect = defaultFrame,
                            rgb: [UInt8]? = nil) -> DisplaySignature {
     DisplaySignature(displayID: displayID,
                      pixelWidth: pixelWidth,
                      pixelHeight: pixelHeight,
+                     frame: frame,
                      rgb: rgb ?? uniformRGB(rgbColor(100, 100, 100)))!
 }
 
@@ -51,7 +55,8 @@ private func makeSignature(displayID: UInt32 = 1,
     check("signature stores 3 color bytes per pixel",
           DisplaySignature.rgbCount == 64 * 36 * 3)
     check("signature rejects a mismatched byte count",
-          DisplaySignature(displayID: 1, pixelWidth: 1920, pixelHeight: 1080, rgb: [0, 0, 0]) == nil)
+          DisplaySignature(displayID: 1, pixelWidth: 1920, pixelHeight: 1080,
+                           frame: defaultFrame, rgb: [0, 0, 0]) == nil)
 }
 
 @Test func testStaticScreenDoesNotTriggerChange() {
@@ -109,6 +114,20 @@ private func makeSignature(displayID: UInt32 = 1,
           ScreenSignatureComparison.hasChanged(from: [previous], to: [widthChanged]))
     check("changing display height triggers",
           ScreenSignatureComparison.hasChanged(from: [previous], to: [heightChanged]))
+}
+
+@Test func testDisplayArrangementChangeTriggersChange() {
+    let previous = makeSignature(displayID: 1, frame: defaultFrame)
+    let moved = makeSignature(displayID: 1, frame: CGRect(x: 1920, y: 0, width: 1920, height: 1080))
+    let resized = makeSignature(displayID: 1, frame: CGRect(x: 0, y: 0, width: 2560, height: 1440))
+
+    check("moving a display triggers",
+          ScreenSignatureComparison.hasChanged(from: [previous], to: [moved]))
+    check("changing a display frame bounds triggers",
+          ScreenSignatureComparison.hasChanged(from: [previous], to: [resized]))
+    check("unchanged arrangement stays quiet",
+          !ScreenSignatureComparison.hasChanged(from: [previous],
+                                                to: [makeSignature(displayID: 1)]))
 }
 
 @Test func testSecondaryDisplayChangeIsDetectedIndependently() {

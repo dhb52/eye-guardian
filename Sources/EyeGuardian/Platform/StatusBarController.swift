@@ -83,12 +83,16 @@ final class StatusBarController: NSObject {
         }
     }
 
+    private func stateMenuItem() -> NSMenuItem {
+        let item = NSMenuItem(title: model.stateText, action: nil, keyEquivalent: "")
+        item.isEnabled = false
+        return item
+    }
+
     private func populateMainMenu() {
         mainMenu.removeAllItems()
 
-        let state = NSMenuItem(title: model.stateText, action: nil, keyEquivalent: "")
-        state.isEnabled = false
-        mainMenu.addItem(state)
+        mainMenu.addItem(stateMenuItem())
         mainMenu.addItem(.separator())
 
         let fatigue = NSMenuItem(
@@ -172,9 +176,7 @@ final class StatusBarController: NSObject {
         }
 
         if model.isVideoPaused {
-            let state = NSMenuItem(title: model.stateText, action: nil, keyEquivalent: "")
-            state.isEnabled = false
-            menu.addItem(state)
+            menu.addItem(stateMenuItem())
             menu.addItem(.separator())
         }
 

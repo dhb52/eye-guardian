@@ -14,7 +14,7 @@ Eye Guardian's previous default treated full-screen video specially: a setting l
 
 ## Considered Options
 
-- **Keep the default-on movie-mode video pause**: rejected because it silently suppressed fatigue and reminders for every full-screen app, made Smart Mode inactive by default, hid real screen use, and kept a misleading name that conflicts with Eye Monitor's Dumb Mode `movieMode`.
+- **Keep Video Pause on by default**: rejected because it silently suppressed fatigue and reminders for every full-screen app, made Smart Mode inactive by default, hid real screen use, and kept the legacy `movieMode` naming confusion with Eye Monitor's Dumb Mode key.
 - **Treat full-screen video as rest or pause automatically**: rejected because watching a video is still screen use; an explicit option lets users choose to suppress counting without making that the default assumption.
 - **Make Video Pause a separate usage mode**: rejected because it would duplicate Smart Mode and Dumb Mode semantics; scoping it as an option inside Smart Mode keeps Dumb Mode predictable.
 - **Enable screen change detection by default or capture continuously**: rejected because of battery cost, the system Screen Recording indicator and privacy expectations. Capturing only when explicitly enabled, permitted and input-idle keeps the signal available without always-on observation.

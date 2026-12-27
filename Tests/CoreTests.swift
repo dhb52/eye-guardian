@@ -4,23 +4,6 @@ import Testing
 
 @testable import EyeGuardianKit
 
-private let utc: Calendar = {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-    return calendar
-}()
-
-private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) -> Date {
-    var components = DateComponents()
-    components.year = year
-    components.month = month
-    components.day = day
-    components.hour = hour
-    components.minute = minute
-    components.timeZone = utc.timeZone
-    return utc.date(from: components)!
-}
-
 @Test func testSettingsMigration() {
     func decode(_ json: String) -> AppSettings? {
         guard let data = json.data(using: .utf8) else { return nil }
@@ -447,6 +430,16 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
     check("partial detection ignores a disabled detector's activity",
           !partialDetectorsMouseIgnored.using && !partialDetectorsMouseIgnored.screenActive
           && partialDetectorsMouseIgnored.resting)
+
+    let screenChangeActivity = UsageResolver.resolve(
+        now: now, videoPauseEnabled: false, usageMode: .smart,
+        detectMouse: true, detectKeyboard: true, detectScreenChanges: true,
+        locked: false, asleep: false, inBreak: false, screenCoverage: .none,
+        lastMouse: now.addingTimeInterval(-120), lastKeyboard: now.addingTimeInterval(-120),
+        lastScreen: now.addingTimeInterval(-5), lastActivityAt: now.addingTimeInterval(-5))
+    check("a recent screen change counts as activity",
+          screenChangeActivity.using && screenChangeActivity.screenActive
+          && !screenChangeActivity.resting)
 
     for (name, locked, asleep, inBreak) in [
         ("locked", true, false, false),
