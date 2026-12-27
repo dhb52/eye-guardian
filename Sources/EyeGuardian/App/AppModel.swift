@@ -138,22 +138,33 @@ final class AppModel: ObservableObject {
 
     var fatiguePercent: Int { Int(fatigue.rounded()) }
 
-    var stateText: String {
+    private var statusPresentation: (text: String, indicator: IconArtwork.PauseIndicator) {
         switch presentationState {
         case .snoozed(let until):
             let time = DateFormatter.localizedString(from: until, dateStyle: .none, timeStyle: .short)
-            return L10n.f("PausedUntil", time)
-        case .videoPaused, .using, .resting:
-            return L10n.t(presentationState.textKey)
+            return (L10n.f("PausedUntil", time), .snooze)
+        case .videoPaused:
+            return (L10n.t("StateVideoPaused"), .video)
+        case .using:
+            return (L10n.t("StateUsing"), .none)
+        case .resting:
+            return (L10n.t("StateResting"), .none)
         }
     }
 
-    var pauseIndicator: IconArtwork.PauseIndicator {
-        switch presentationState {
-        case .snoozed: return .snooze
-        case .videoPaused: return .video
-        case .using, .resting: return .none
-        }
+    var stateText: String { statusPresentation.text }
+
+    var pauseIndicator: IconArtwork.PauseIndicator { statusPresentation.indicator }
+
+    private func updatePresentationState(now: Date = Date(), snoozeUntil: Date?) {
+        let presentation = UsageStateResolver.resolve(
+            now: now,
+            snoozeUntil: snoozeUntil,
+            videoPaused: isVideoPaused,
+            using: isScreenActive,
+            resting: isResting
+        )
+        if presentationState != presentation { presentationState = presentation }
     }
 
     // MARK: - Lifecycle
@@ -283,8 +294,14 @@ final class AppModel: ObservableObject {
         let asleep = systemState.isAsleep
         reconcileAwayState(now: now, restMinutes: timing.restMinutes)
         let inBreak = breakSession != nil
-        let screenCoverage = settings.videoPauseEnabled && settings.usageMode == .smart
-            && !locked && !asleep && !inBreak
+        let videoPauseEligible = UsageResolver.videoPauseEligible(
+            videoPauseEnabled: settings.videoPauseEnabled,
+            usageMode: settings.usageMode,
+            detectMouse: settings.effectiveDetectMouse,
+            detectKeyboard: settings.effectiveDetectKeyboard,
+            detectScreenChanges: settings.effectiveDetectScreenChanges
+        )
+        let screenCoverage = videoPauseEligible && !locked && !asleep && !inBreak
             ? FullScreenDetector.classifyFrontmost()
             : ScreenCoverage.none
         let usage = UsageResolver.resolve(
@@ -323,14 +340,7 @@ final class AppModel: ObservableObject {
         if isScreenActive != screenActive { isScreenActive = screenActive }
         if isResting != resting { isResting = resting }
         if isVideoPaused != usage.videoPaused { isVideoPaused = usage.videoPaused }
-        let presentation = UsageStateResolver.resolve(
-            now: now,
-            snoozeUntil: snoozeUntil,
-            videoPaused: usage.videoPaused,
-            using: screenActive,
-            resting: resting
-        )
-        if presentationState != presentation { presentationState = presentation }
+        updatePresentationState(now: now, snoozeUntil: snoozeUntil)
         updateDockIcon()
         statusBar.refresh()
         if isSnoozed != snoozed {
@@ -392,14 +402,13 @@ final class AppModel: ObservableObject {
         todayFatigueSamples = store.todayFatigueSamples(now: now)
     }
 
-    @discardableResult
-    private func reconcileAwayState(now: Date = Date(), restMinutes: Int? = nil) -> AwayIntervalTransition {
+    private func reconcileAwayState(now: Date = Date(), restMinutes: Int? = nil) {
         let transition = awayInterval.update(
             now: now,
             locked: systemState.isLocked,
             asleep: systemState.isAsleep
         )
-        guard case .ended(let elapsedSeconds) = transition else { return transition }
+        guard case .ended(let elapsedSeconds) = transition else { return }
         engine.applyAway(elapsedSeconds: elapsedSeconds,
                          restMinutes: restMinutes ?? effectiveRestMinutes(now: now))
         if abs(engine.fatigue - fatigue) > 0.0001 {
@@ -408,7 +417,6 @@ final class AppModel: ObservableObject {
         store.insertSample(at: now, fatigue: engine.percent, isUsing: false)
         lastSampleAt = now
         refreshTodayStats()
-        return transition
     }
 
     private func effectiveRestMinutes(now: Date) -> Int {
@@ -492,23 +500,22 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func applyScreenDetector() {
-        let enabled = ScreenCapturePolicy.isEnabled(
+    private func screenCaptureEnabled(snoozed: Bool) -> Bool {
+        ScreenCapturePolicy.isEnabled(
             settings: settings,
-            snoozed: isSnoozeActive,
+            snoozed: snoozed,
             hasPermission: ScreenChangeDetector.hasPermission
         )
-        guard !enabled else { return }
+    }
+
+    private func applyScreenDetector() {
+        guard !screenCaptureEnabled(snoozed: isSnoozeActive) else { return }
         screenCapturePolicy.reset()
         screenDetector.stop()
     }
 
     private func updateScreenCapture(now: Date, snoozed: Bool) {
-        let enabled = ScreenCapturePolicy.isEnabled(
-            settings: settings,
-            snoozed: snoozed,
-            hasPermission: ScreenChangeDetector.hasPermission
-        )
+        let enabled = screenCaptureEnabled(snoozed: snoozed)
         let action = screenCapturePolicy.evaluate(
             now: now,
             lastInputAt: usageDetector.lastInputAt,
@@ -759,13 +766,7 @@ final class AppModel: ObservableObject {
         }
         snoozeUntil = until
         isSnoozed = true
-        presentationState = UsageStateResolver.resolve(
-            now: now,
-            snoozeUntil: until,
-            videoPaused: isVideoPaused,
-            using: isScreenActive,
-            resting: isResting
-        )
+        updatePresentationState(now: now, snoozeUntil: until)
         scheduler.snooze(until: until)
         applyScreenDetector()
         UserDefaults.standard.set(until, forKey: Keys.snoozeUntil)
@@ -777,13 +778,7 @@ final class AppModel: ObservableObject {
         let now = Date()
         snoozeUntil = nil
         isSnoozed = false
-        presentationState = UsageStateResolver.resolve(
-            now: now,
-            snoozeUntil: nil,
-            videoPaused: isVideoPaused,
-            using: isScreenActive,
-            resting: isResting
-        )
+        updatePresentationState(now: now, snoozeUntil: nil)
         scheduler.resume()
         applyScreenDetector()
         UserDefaults.standard.removeObject(forKey: Keys.snoozeUntil)

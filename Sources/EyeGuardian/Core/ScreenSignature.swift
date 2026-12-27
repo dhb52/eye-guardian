@@ -1,7 +1,8 @@
+import CoreGraphics
 import Foundation
 
 /// One display's downsampled screen state: a 64×36 RGB signature plus the
-/// display identity and latest pixel size used to detect topology changes.
+/// display identity, frame, and latest pixel size used to detect topology changes.
 struct DisplaySignature: Equatable, Sendable {
     static let width = 64
     static let height = 36
@@ -11,18 +12,20 @@ struct DisplaySignature: Equatable, Sendable {
     let displayID: UInt32
     let pixelWidth: Int
     let pixelHeight: Int
+    let frame: CGRect
     let rgb: [UInt8]
 
-    init?(displayID: UInt32, pixelWidth: Int, pixelHeight: Int, rgb: [UInt8]) {
+    init?(displayID: UInt32, pixelWidth: Int, pixelHeight: Int, frame: CGRect, rgb: [UInt8]) {
         guard pixelWidth > 0, pixelHeight > 0, rgb.count == Self.rgbCount else { return nil }
         self.displayID = displayID
         self.pixelWidth = pixelWidth
         self.pixelHeight = pixelHeight
+        self.frame = frame
         self.rgb = rgb
     }
 }
 
-/// Pure per-display signature comparison. Display count, identity, or pixel
+/// Pure per-display signature comparison. Display count, identity, frame, or pixel
 /// size changes are treated as an immediate screen change; otherwise each
 /// display is compared independently on a fixed pixel grid.
 enum ScreenSignatureComparison {
@@ -46,6 +49,9 @@ enum ScreenSignatureComparison {
         for signature in current {
             guard let old = previousByID[signature.displayID] else { return true }
             if old.pixelWidth != signature.pixelWidth || old.pixelHeight != signature.pixelHeight {
+                return true
+            }
+            if old.frame != signature.frame {
                 return true
             }
             if contentChanged(old, signature) {

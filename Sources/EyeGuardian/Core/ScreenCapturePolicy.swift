@@ -2,24 +2,14 @@ import Foundation
 
 /// Pure adaptive screen-capture throttling policy driven by mouse and
 /// keyboard idle time.
-///
-/// - No capture happens while input is active (idle below `inputIdleThreshold`),
-///   and any baseline from an earlier idle round is discarded.
-/// - Once input idle reaches `inputIdleThreshold`, the first capture happens
-///   immediately, followed by captures at most once per `captureInterval`.
-/// - Input activity (or gating off) starts a fresh round when idle resumes.
 struct ScreenCapturePolicy: Equatable {
     static let inputIdleThreshold: TimeInterval = 60
     static let captureInterval: TimeInterval = 30
 
     enum Action: Equatable {
-        /// Nothing to do this tick.
         case wait
-        /// Capture now and discard the previous baseline first if needed.
         case capture(resetBaseline: Bool)
-        /// Input became active; clear the baseline and stop capturing.
         case resetBaseline
-        /// Capture is gated off; stop and release any cached signatures.
         case stop
     }
 
@@ -33,9 +23,7 @@ struct ScreenCapturePolicy: Equatable {
         settings.effectiveDetectScreenChanges && !snoozed && hasPermission
     }
 
-    init(lastCaptureAt: Date? = nil) {
-        self.lastCaptureAt = lastCaptureAt
-    }
+    init() {}
 
     mutating func reset() {
         lastCaptureAt = nil
