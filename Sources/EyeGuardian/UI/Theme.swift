@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 enum Theme {
@@ -9,8 +10,14 @@ enum Theme {
     static let settingsSidebarWidth: CGFloat = 216
     static let settingsCardCorner: CGFloat = 12
 
-    /// 26 and later keeps the semantic fill; earlier releases resolve it to a dark grey.
-    static let sidebarFill = Color(nsColor: .underPageBackgroundColor)
+    /// Pinned to the macOS 27 value; macOS 26 resolves `underPageBackgroundColor` to a dark grey.
+    static let sidebarFillColor = NSColor(name: nil) { appearance in
+        let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        return isDark
+            ? NSColor(srgbRed: CGFloat(0x28) / 255, green: CGFloat(0x28) / 255, blue: CGFloat(0x28) / 255, alpha: 1)
+            : NSColor(srgbRed: CGFloat(0xF6) / 255, green: CGFloat(0xF6) / 255, blue: CGFloat(0xF6) / 255, alpha: 1)
+    }
+    static let sidebarFill = Color(nsColor: sidebarFillColor)
 
     /// Content surface behind the grouped cards.
     static let page = Color(nsColor: .controlBackgroundColor)
