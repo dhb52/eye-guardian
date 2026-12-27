@@ -39,7 +39,7 @@
 "PermissionDenied" = "已拒绝";
 "PermissionNotUsed" = "未使用";
 "AccessibilityReason" = "统计所有 App 的键盘活动。未开启时只统计鼠标活动。";
-"ScreenRecordingReason" = "检测屏幕画面变化，用于统计活动与识别播放画面。";
+"ScreenRecordingReason" = "使用仅在内存中处理的低维彩色签名检测屏幕画面变化；不保存、不上传完整截图；开启期间系统会显示屏幕录制指示。";
 "NotificationsReason" = "在通知中心显示休息提醒。";
 "PermissionNotUsedHint" = "在「检测」中开启对应选项后才会使用此权限。";
 "OpenSettingsForAccessibility" = "打开辅助功能设置";
@@ -90,7 +90,7 @@
 "About Privacy" = "关于隐私";
 "HowItWorksBody" = "Eye Guardian 会自动地监测键盘、触摸板和鼠标行为以判断是否在使用电脑。如果持续使用超过设置的阈值，将收到通知或全屏提醒。";
 "LimitationsBody" = "观看视频和阅读文档等无键盘鼠标操作，只有在开启监测屏幕内容变化功能后才能识别；Video Pause（观影暂停）无法区分全屏视频和其他全屏应用。";
-"PrivacyBody" = "Eye Guardian 不会保存或上传你的鼠标和键盘使用信息。如果你开启了监测屏幕内容变化功能，Eye Guardian 仅会保存最近一份截图在你的电脑本地，不会上传你的截屏信息。";
+"PrivacyBody" = "Eye Guardian 不会保存或上传你的鼠标和键盘使用信息。开启屏幕内容变化检测后，Eye Guardian 仅在本机内存中处理低维彩色签名，不保存也不上传完整截图；开启期间 macOS 会显示屏幕录制指示。";
 
 "Shortcuts" = "快捷键";
 "LaunchAtLogin" = "开机时启动";
@@ -231,7 +231,7 @@
 "ModeHint" = "智能模式统计输入活动；愚钝模式把解锁时间都计为使用。";
 "DetectMouseHint" = "统计鼠标与触摸板移动。";
 "DetectKeyboardHint" = "统计任意 App 的键盘输入。需要辅助功能权限。";
-"DetectScreenHint" = "屏幕画面变化也算活动。需要屏幕录制权限。";
+"DetectScreenHint" = "统计所有显示器上的屏幕画面变化，仅在内存中处理低维签名，不保存或上传完整截图；系统会显示屏幕录制指示。需要屏幕录制权限。";
 "VideoPauseHint" = "全屏视频时暂停计时。";
 "ShowScreenTimeOnPopupHint" = "在休息弹窗中显示今日累计使用时长。";
 "PopupTextHint" = "覆盖默认的提醒文案。";
