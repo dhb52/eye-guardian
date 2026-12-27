@@ -7,7 +7,7 @@ cd "$root"
 usage() {
     echo "usage: scripts/publish-release-notes <tag> [summary-file]" >&2
     echo "  without summary-file: writes build/release-notes-<tag>-prompt.md and exits 1" >&2
-    echo "  with summary-file:    composes the final body and publishes the draft release" >&2
+    echo "  with summary-file:    composes the final body and updates the release notes" >&2
     exit 1
 }
 
@@ -15,9 +15,7 @@ tag="${1:-}"
 [ -n "$tag" ] || usage
 printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "invalid tag: $tag" >&2; exit 1; }
 
-is_draft="$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null)" \
-    || { echo "release $tag not found" >&2; exit 1; }
-[ "$is_draft" = "true" ] || { echo "release $tag is not a draft; nothing to publish" >&2; exit 1; }
+gh release view "$tag" >/dev/null 2>&1 || { echo "release $tag not found" >&2; exit 1; }
 
 mkdir -p build
 body_file="build/release-notes-${tag}-input.md"
@@ -70,5 +68,5 @@ fi
     fi
 } > "$final_file"
 
-gh release edit "$tag" --notes-file "$final_file" --draft=false --latest
+gh release edit "$tag" --notes-file "$final_file" --latest
 gh release view "$tag" --json url --jq '"published: " + .url'

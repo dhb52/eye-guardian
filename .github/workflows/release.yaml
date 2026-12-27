@@ -104,7 +104,7 @@ jobs:
           public_key="$(/usr/libexec/PlistBuddy -c "Print :UpdatePublicKey" Info.plist)"
           swift scripts/update-key.swift verify "$dmg" "$(cat "${dmg}.sig")" "$public_key"
 
-      - name: Create draft release
+      - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -115,6 +115,7 @@ jobs:
               gh release upload "$tag" \
                 "build/EyeGuardian-${version}.dmg" \
                 "build/EyeGuardian-${version}.dmg.sig" --clobber
+              gh release edit "$tag" --draft=false --latest
             else
               echo "release ${tag} is already published; leaving it unchanged"
             fi
@@ -122,12 +123,12 @@ jobs:
             gh release create "$tag" \
               "build/EyeGuardian-${version}.dmg" \
               "build/EyeGuardian-${version}.dmg.sig" \
-              --draft \
               --generate-notes \
               --title "$tag" \
-              --verify-tag
+              --verify-tag \
+              --latest
           fi
           {
-            echo "Draft release ${tag} is ready."
-            echo "Run \`./scripts/publish-release-notes ${tag}\` to prepare the prompt and publish it with the Chinese summary."
+            echo "Published release ${tag}: $(gh release view "$tag" --json url --jq .url)"
+            echo "Run \`./scripts/publish-release-notes ${tag}\` to rewrite the notes with the Chinese summary."
           } >> "$GITHUB_STEP_SUMMARY"
