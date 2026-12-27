@@ -45,8 +45,30 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
           decode("{}")?.statusShowFatiguePercent == false)
     check("default settings use the monochrome ring",
           decode("{}")?.ringPalette == .monochrome)
-    check("default settings enable movie mode",
-          decode("{}")?.movieMode == true)
+    check("new installs use Smart Mode",
+          AppSettings().usageMode == .smart)
+    check("new installs have Video Pause off",
+          AppSettings().videoPauseEnabled == false)
+    check("default settings disable Video Pause",
+          decode("{}")?.videoPauseEnabled == false)
+    check("legacy movieMode enabled stays enabled",
+          decode("{\"movieMode\":true}")?.videoPauseEnabled == true)
+    check("legacy movieMode disabled stays disabled",
+          decode("{\"movieMode\":false}")?.videoPauseEnabled == false)
+    check("Video Pause round-trips through the legacy movieMode key", {
+          for enabled in [true, false] {
+              var settings = AppSettings()
+              settings.videoPauseEnabled = enabled
+              guard let data = try? JSONEncoder().encode(settings),
+                    let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                    let persisted = object["movieMode"] as? Bool,
+                    object["videoPauseEnabled"] == nil,
+                    let decoded = try? JSONDecoder().decode(AppSettings.self, from: data)
+              else { return false }
+              guard persisted == enabled, decoded.videoPauseEnabled == enabled else { return false }
+          }
+          return true
+          }())
     check("language decodes from storage",
           decode("{\"language\":\"chinese\"}")?.language == .chinese)
     check("missing language follows the system",
@@ -261,16 +283,16 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
 @Test func testUsageResolver() {
     let now = makeDate(2026, 11, 3, 12, 0)
 
-    let movie = UsageResolver.resolve(
-        now: now, movieMode: true, usageMode: .smart,
+    let videoPause = UsageResolver.resolve(
+        now: now, videoPauseEnabled: true, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: false, screenCoverage: .none,
         lastMouse: nil, lastKeyboard: nil, lastScreen: nil, lastActivityAt: nil)
-    check("movie mode keeps counting without input",
-          movie.screenActive && !movie.resting)
+    check("Video Pause keeps counting without input",
+          videoPause.screenActive && !videoPause.resting)
 
     let holding = UsageResolver.resolve(
-        now: now, movieMode: true, usageMode: .smart,
+        now: now, videoPauseEnabled: true, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: false, screenCoverage: .nativeFullscreen,
         lastMouse: nil, lastKeyboard: nil, lastScreen: nil, lastActivityAt: nil)
@@ -279,7 +301,7 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
     check("native full-screen app with idle input pauses reminders", holding.remindersPaused)
 
     let nativeWorking = UsageResolver.resolve(
-        now: now, movieMode: true, usageMode: .smart,
+        now: now, videoPauseEnabled: true, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: false, screenCoverage: .nativeFullscreen,
         lastMouse: now.addingTimeInterval(-5), lastKeyboard: nil, lastScreen: nil,
@@ -288,16 +310,16 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
           nativeWorking.screenActive && !nativeWorking.remindersPaused)
 
     let dumbFullscreen = UsageResolver.resolve(
-        now: now, movieMode: true, usageMode: .dumb,
+        now: now, videoPauseEnabled: true, usageMode: .dumb,
         detectMouse: false, detectKeyboard: false, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: false, screenCoverage: .nativeFullscreen,
         lastMouse: nil, lastKeyboard: nil, lastScreen: nil, lastActivityAt: nil)
-    check("dumb mode ignores the movie-mode hold",
+    check("dumb mode ignores the Video Pause hold",
           dumbFullscreen.screenActive && !dumbFullscreen.resting
           && !dumbFullscreen.remindersPaused)
 
     let maximizedWatching = UsageResolver.resolve(
-        now: now, movieMode: true, usageMode: .smart,
+        now: now, videoPauseEnabled: true, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: true,
         locked: false, asleep: false, inBreak: false, screenCoverage: .coversScreen,
         lastMouse: now.addingTimeInterval(-90), lastKeyboard: nil,
@@ -306,7 +328,7 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
           !maximizedWatching.screenActive && maximizedWatching.remindersPaused)
 
     let maximizedWorking = UsageResolver.resolve(
-        now: now, movieMode: true, usageMode: .smart,
+        now: now, videoPauseEnabled: true, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: true,
         locked: false, asleep: false, inBreak: false, screenCoverage: .coversScreen,
         lastMouse: now.addingTimeInterval(-5), lastKeyboard: nil,
@@ -315,7 +337,7 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
           maximizedWorking.screenActive && !maximizedWorking.remindersPaused)
 
     let maximizedStatic = UsageResolver.resolve(
-        now: now, movieMode: true, usageMode: .smart,
+        now: now, videoPauseEnabled: true, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: true,
         locked: false, asleep: false, inBreak: false, screenCoverage: .coversScreen,
         lastMouse: now.addingTimeInterval(-90), lastKeyboard: nil,
@@ -324,7 +346,7 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
           maximizedStatic.screenActive && !maximizedStatic.remindersPaused)
 
     let maximizedNoScreenSignal = UsageResolver.resolve(
-        now: now, movieMode: true, usageMode: .smart,
+        now: now, videoPauseEnabled: true, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: false, screenCoverage: .coversScreen,
         lastMouse: now.addingTimeInterval(-90), lastKeyboard: nil,
@@ -333,7 +355,7 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
           maximizedNoScreenSignal.screenActive && !maximizedNoScreenSignal.remindersPaused)
 
     let lockedDuringPlayback = UsageResolver.resolve(
-        now: now, movieMode: true, usageMode: .smart,
+        now: now, videoPauseEnabled: true, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
         locked: true, asleep: false, inBreak: false, screenCoverage: .nativeFullscreen,
         lastMouse: nil, lastKeyboard: nil, lastScreen: nil, lastActivityAt: nil)
@@ -342,7 +364,7 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
           && !lockedDuringPlayback.remindersPaused)
 
     let breakDuringPlayback = UsageResolver.resolve(
-        now: now, movieMode: true, usageMode: .smart,
+        now: now, videoPauseEnabled: true, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: true, screenCoverage: .nativeFullscreen,
         lastMouse: nil, lastKeyboard: nil, lastScreen: nil, lastActivityAt: nil)
@@ -351,7 +373,7 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
           && !breakDuringPlayback.remindersPaused)
 
     let smartIdle = UsageResolver.resolve(
-        now: now, movieMode: false, usageMode: .smart,
+        now: now, videoPauseEnabled: false, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: false, screenCoverage: .none,
         lastMouse: now.addingTimeInterval(-120), lastKeyboard: nil, lastScreen: nil,
@@ -359,16 +381,16 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
     check("smart idle stays resting", smartIdle.resting && !smartIdle.screenActive)
 
     let smartFullscreen = UsageResolver.resolve(
-        now: now, movieMode: false, usageMode: .smart,
+        now: now, videoPauseEnabled: false, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: false, screenCoverage: .nativeFullscreen,
         lastMouse: now, lastKeyboard: nil, lastScreen: nil, lastActivityAt: now)
-    check("hold applies only in movie mode",
+    check("hold applies only when Video Pause is enabled",
           smartFullscreen.screenActive && !smartFullscreen.resting
           && !smartFullscreen.remindersPaused)
 
     let allDetectorsOff = UsageResolver.resolve(
-        now: now, movieMode: false, usageMode: .smart,
+        now: now, videoPauseEnabled: false, usageMode: .smart,
         detectMouse: false, detectKeyboard: false, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: false, screenCoverage: .none,
         lastMouse: now.addingTimeInterval(-300), lastKeyboard: nil, lastScreen: nil,
@@ -378,7 +400,7 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
           && !allDetectorsOff.resting && !allDetectorsOff.remindersPaused)
 
     let allDetectorsOnActive = UsageResolver.resolve(
-        now: now, movieMode: false, usageMode: .smart,
+        now: now, videoPauseEnabled: false, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: true,
         locked: false, asleep: false, inBreak: false, screenCoverage: .none,
         lastMouse: now.addingTimeInterval(-5), lastKeyboard: nil, lastScreen: nil,
@@ -388,7 +410,7 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
           && !allDetectorsOnActive.resting)
 
     let allDetectorsOnIdle = UsageResolver.resolve(
-        now: now, movieMode: false, usageMode: .smart,
+        now: now, videoPauseEnabled: false, usageMode: .smart,
         detectMouse: true, detectKeyboard: true, detectScreenChanges: true,
         locked: false, asleep: false, inBreak: false, screenCoverage: .none,
         lastMouse: now.addingTimeInterval(-120), lastKeyboard: nil, lastScreen: nil,
@@ -398,7 +420,7 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
           && allDetectorsOnIdle.resting)
 
     let partialDetectorsKeyboardActive = UsageResolver.resolve(
-        now: now, movieMode: false, usageMode: .smart,
+        now: now, videoPauseEnabled: false, usageMode: .smart,
         detectMouse: false, detectKeyboard: true, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: false, screenCoverage: .none,
         lastMouse: now.addingTimeInterval(-120), lastKeyboard: now.addingTimeInterval(-5),
@@ -408,7 +430,7 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
           && !partialDetectorsKeyboardActive.resting)
 
     let partialDetectorsMouseIgnored = UsageResolver.resolve(
-        now: now, movieMode: false, usageMode: .smart,
+        now: now, videoPauseEnabled: false, usageMode: .smart,
         detectMouse: false, detectKeyboard: true, detectScreenChanges: false,
         locked: false, asleep: false, inBreak: false, screenCoverage: .none,
         lastMouse: now.addingTimeInterval(-5), lastKeyboard: now.addingTimeInterval(-120),
@@ -423,7 +445,7 @@ private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minu
         ("in a break", false, false, true),
     ] {
         let resting = UsageResolver.resolve(
-            now: now, movieMode: false, usageMode: .smart,
+            now: now, videoPauseEnabled: false, usageMode: .smart,
             detectMouse: false, detectKeyboard: false, detectScreenChanges: false,
             locked: locked, asleep: asleep, inBreak: inBreak, screenCoverage: .none,
             lastMouse: now, lastKeyboard: now, lastScreen: now, lastActivityAt: now)

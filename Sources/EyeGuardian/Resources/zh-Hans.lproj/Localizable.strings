@@ -88,7 +88,7 @@
 "Limitations" = "局限";
 "About Privacy" = "关于隐私";
 "HowItWorksBody" = "Eye Guardian 会自动地监测键盘、触摸板和鼠标行为以判断是否在使用电脑。如果持续使用超过设置的阈值，将收到通知或全屏提醒。";
-"LimitationsBody" = "观看视频和阅读文档等无键盘鼠标操作，只有在开启监测屏幕内容变化功能后才能识别；观影模式无法区分全屏视频和其他全屏应用。";
+"LimitationsBody" = "观看视频和阅读文档等无键盘鼠标操作，只有在开启监测屏幕内容变化功能后才能识别；Video Pause（观影暂停）无法区分全屏视频和其他全屏应用。";
 "PrivacyBody" = "Eye Guardian 不会保存或上传你的鼠标和键盘使用信息。如果你开启了监测屏幕内容变化功能，Eye Guardian 仅会保存最近一份截图在你的电脑本地，不会上传你的截屏信息。";
 
 "Shortcuts" = "快捷键";
@@ -116,7 +116,7 @@
 "DetectMouse" = "监测鼠标或触摸板活动";
 "DetectKeyboard" = "监测键盘活动";
 "DetectScreen" = "监测屏幕内容变化";
-"MovieMode" = "观影模式";
+"VideoPause" = "Video Pause（观影暂停）";
 "SmartOnlyHint" = "这些选项仅在智能模式下生效。";
 "NoDetectionHint" = "当前无活动检测，等价于愚钝模式";
 "IconSection" = "图标";
@@ -231,7 +231,7 @@
 "DetectMouseHint" = "统计鼠标与触摸板移动。";
 "DetectKeyboardHint" = "统计任意 App 的键盘输入。需要辅助功能权限。";
 "DetectScreenHint" = "屏幕画面变化也算活动。需要屏幕录制权限。";
-"MovieModeHint" = "空闲的全屏应用，或画面持续变化的铺满播放窗口，会暂停计时和提醒。";
+"VideoPauseHint" = "全屏视频时暂停计时。";
 "ShowScreenTimeOnPopupHint" = "在休息弹窗中显示今日累计使用时长。";
 "PopupTextHint" = "覆盖默认的提醒文案。";
 "ExportDataTitle" = "导出数据";

@@ -41,7 +41,7 @@ struct AppSettings: Codable, Equatable {
     var detectMouse: Bool = true
     var detectKeyboard: Bool = true
     var detectScreenChanges: Bool = false
-    var movieMode: Bool = true
+    var videoPauseEnabled: Bool = false
     var extraReminderEnabled: Bool = false
     var extraReminderHours: Int = 6
     var popupBackground: PopupBackground = .system
@@ -105,7 +105,8 @@ struct AppSettings: Codable, Equatable {
         case statusShowScreenTimeHours, statusShowScreenTimeMinutes, statusShowReminderCount
         case ringStyle, ringPalette, ringThickness, statusIconSize, language
         case launchAtLogin, autoCheckUpdates, usageMode, detectMouse, detectKeyboard, detectScreenChanges
-        case movieMode, extraReminderEnabled, extraReminderHours, popupBackground
+        case videoPauseEnabled = "movieMode"
+        case extraReminderEnabled, extraReminderHours, popupBackground
         case popupImagePath, popupText, showScreenTimeOnPopup, rules
     }
 
@@ -164,7 +165,7 @@ struct AppSettings: Codable, Equatable {
         detectMouse = (try? c.decodeIfPresent(Bool.self, forKey: .detectMouse)) ?? d.detectMouse
         detectKeyboard = (try? c.decodeIfPresent(Bool.self, forKey: .detectKeyboard)) ?? d.detectKeyboard
         detectScreenChanges = (try? c.decodeIfPresent(Bool.self, forKey: .detectScreenChanges)) ?? d.detectScreenChanges
-        movieMode = (try? c.decodeIfPresent(Bool.self, forKey: .movieMode)) ?? d.movieMode
+        videoPauseEnabled = (try? c.decodeIfPresent(Bool.self, forKey: .videoPauseEnabled)) ?? d.videoPauseEnabled
         extraReminderEnabled = (try? c.decodeIfPresent(Bool.self, forKey: .extraReminderEnabled)) ?? d.extraReminderEnabled
         extraReminderHours = (try? c.decodeIfPresent(Int.self, forKey: .extraReminderHours)) ?? d.extraReminderHours
         popupBackground = (try? c.decodeIfPresent(PopupBackground.self, forKey: .popupBackground)) ?? d.popupBackground

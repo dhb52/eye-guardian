@@ -263,12 +263,12 @@ final class AppModel: ObservableObject {
         let locked = systemState.isLocked
         let asleep = systemState.isAsleep
         let inBreak = breakSession != nil
-        let screenCoverage = settings.movieMode && settings.usageMode == .smart && !locked && !asleep
+        let screenCoverage = settings.videoPauseEnabled && settings.usageMode == .smart && !locked && !asleep
             ? FullScreenDetector.classifyFrontmost()
             : ScreenCoverage.none
         let usage = UsageResolver.resolve(
             now: now,
-            movieMode: settings.movieMode,
+            videoPauseEnabled: settings.videoPauseEnabled,
             usageMode: settings.usageMode,
             detectMouse: settings.effectiveDetectMouse,
             detectKeyboard: settings.effectiveDetectKeyboard,
